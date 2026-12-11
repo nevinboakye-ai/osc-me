@@ -1,0 +1,322 @@
+"use client";
+
+import { useMemo, useRef, useState } from "react";
+import { motion } from "motion/react";
+import { AlertTriangle, Camera, CheckCircle2, ChevronDown, Info, MessageSquareQuote, ShieldCheck, Sparkles, UserRoundCheck } from "lucide-react";
+import { fmt } from "@/lib/ai/schema";
+import type { CriterionResult } from "@/lib/engine/types";
+import { CRITERIA, MANOEUVRE_LABEL, COMMUNICATION_LABEL, type PhysicalCriterion } from "@/lib/station/respiratory";
+import { cx, EvidenceTag, Pill } from "@/components/ui";
+import { effective, STATUS, TONE_COLOUR, totals, type ReportData } from "./model";
+import { EvidencePlayer, type PlayerHandle } from "./EvidencePlayer";
+
+const GROUPS: { key: string; title: string; ids: string[] }[] = [
+  { key: "comm-open", title: "Opening", ids: ["intro", "pain_check"] },
+  { key: "general", title: "General and hands", ids: ["positioning", "hands_asterixis"] },
+  { key: "neck", title: "Neck", ids: ["trachea"] },
+  { key: "front", title: "Front of chest", ids: ["expansion_front", "percussion_front", "auscultation_front"] },
+  { key: "back", title: "Back of chest", ids: ["expansion_back", "percussion_back", "auscultation_back"] },
+  { key: "comm-close", title: "Closing", ids: ["closing"] },
+];
+
+export function Report({ data, reviewSlot }: { data: ReportData; reviewSlot?: React.ReactNode }) {
+  const { result, ledger, review } = data;
+  const player = useRef<PlayerHandle>(null);
+  const firstPhysical = result.criteria.find((c) => c.kind === "physical" && c.status !== "seen") ?? result.criteria[0];
+  const [selected, setSelected] = useState<string>(firstPhysical.id);
+  const byId = useMemo(() => Object.fromEntries(result.criteria.map((c) => [c.id, c])), [result]);
+  const t = totals(result, review);
+  const sel = byId[selected];
+
+  const evidenceTime = (id: string): number | undefined => {
+    const o = ledger.observations.find((x) => x.id === id);
+    if (o) return o.startSec;
+    return ledger.speech.find((x) => x.id === id)?.timeSec;
+  };
+  const jump = (sec?: number) => sec !== undefined && player.current?.seek(sec);
+  const select = (c: CriterionResult) => {
+    setSelected(c.id);
+    jump(c.startSec);
+  };
+
+  const physMax = result.totals.physical.max;
+  const assessable = result.totals.physical.assessableMax;
+  const pct = assessable ? t.physical / assessable : 0;
+
+  return (
+    <div className="space-y-8">
+      {data.meta.sample && (
+        <div className="flex items-start gap-3 rounded-2xl bg-brand-50 px-4 py-3 text-[14px] text-brand-900 ring-1 ring-brand-100">
+          <Info className="mt-0.5 h-4 w-4 shrink-0" />
+          <p>Sample report. These marks come from recorded AI observations run through the real marking engine. There is no video for this sample.</p>
+        </div>
+      )}
+
+      {/* Summary */}
+      <section className="grid gap-4 lg:grid-cols-[1.1fr_1fr_1.3fr]">
+        <div className="relative overflow-hidden rounded-2xl bg-ink-950 p-6 text-white shadow-lift">
+          <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-brand-500/25 blur-3xl" />
+          <p className="text-[13px] font-medium text-brand-300">Physical examination</p>
+          <div className="mt-4 flex items-center gap-5">
+            <Ring value={pct} />
+            <div>
+              <p className="text-[40px] font-semibold leading-none tracking-[-0.03em] tnum">
+                {t.physical}<span className="text-white/40">/{assessable}</span>
+              </p>
+              <p className="mt-2 text-[13.5px] text-white/60">
+                marks from steps the camera could see{assessable < physMax ? ` · ${physMax - assessable} out of view` : ""}
+              </p>
+            </div>
+          </div>
+        </div>
+        <div className="rounded-2xl bg-white p-6 ring-1 ring-line shadow-soft">
+          <p className="text-[13px] font-medium text-ink-500">Communication</p>
+          <p className="mt-4 text-[40px] font-semibold leading-none tracking-[-0.03em] tnum">
+            {t.communication}<span className="text-ink-300">/{result.totals.communication.max}</span>
+          </p>
+          <p className="mt-2 text-[13.5px] text-ink-500">marked from what you said</p>
+          <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-mist">
+            <div className="h-full rounded-full bg-brand-500" style={{ width: `${(t.communication / result.totals.communication.max) * 100}%` }} />
+          </div>
+        </div>
+        <div className="rounded-2xl bg-white p-6 ring-1 ring-line shadow-soft">
+          <p className="text-[13px] font-medium text-ink-500">What the camera saw</p>
+          <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5 text-[14px]">
+            {([
+              ["seen", "Seen in full"], ["partial", "Partly seen"], ["said_not_seen", "Said, not seen"],
+              ["brief", "Too brief"], ["not_visible", "Out of view"], ["not_seen", "Not seen"],
+            ] as const).map(([k, label]) => (
+              <li key={k} className="flex items-center gap-2.5">
+                <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: TONE_COLOUR[STATUS[k].tone] }} />
+                <span className="text-ink-700">{label}</span>
+                <span className="ml-auto font-semibold tnum">{result.counts[k]}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {review && (
+        <div className="flex items-start gap-3 rounded-2xl bg-white p-4 ring-1 ring-line shadow-soft">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-700"><UserRoundCheck className="h-4.5 w-4.5" /></span>
+          <div className="text-[14.5px]">
+            <p className="font-medium">Reviewed by {review.educatorName} · {new Date(review.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</p>
+            {review.comment && <p className="mt-1 text-ink-700">{review.comment}</p>}
+            {Object.keys(review.overrides).length > 0 && (
+              <p className="mt-1 text-ink-500">{Object.keys(review.overrides).length} mark{Object.keys(review.overrides).length > 1 ? "s" : ""} changed by your tutor. Marked below.</p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Player + criteria */}
+      <section className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <div className="lg:sticky lg:top-6 space-y-4">
+          <EvidencePlayer ref={player} data={data} selectedId={selected} onSelect={(id) => setSelected(id)} />
+          {sel && <SelectedDetail c={sel} data={data} onJump={jump} evidenceTime={evidenceTime} />}
+        </div>
+
+        <div className="space-y-5">
+          {GROUPS.map((g) => (
+            <div key={g.key}>
+              <p className="mb-2 px-1 text-[12.5px] font-medium text-ink-500">{g.title}</p>
+              <ul className="overflow-hidden rounded-2xl bg-white ring-1 ring-line shadow-soft divide-y divide-line">
+                {g.ids.map((id) => {
+                  const c = byId[id];
+                  const s = labelFor(c);
+                  const e = effective(c, review);
+                  const active = selected === id;
+                  return (
+                    <li key={id}>
+                      <button
+                        onClick={() => select(c)}
+                        className={cx("group flex w-full items-center gap-3 px-4 py-3.5 text-left transition", active ? "bg-brand-50/70" : "hover:bg-mist/70")}
+                        aria-pressed={active}
+                      >
+                        <StatusDot tone={s.tone} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[15px] font-medium">{c.title}</span>
+                          <span className="block truncate text-[13px] text-ink-500">
+                            {c.startSec !== undefined ? <span className="tnum">{fmt(c.startSec)} · </span> : null}
+                            {s.label}
+                          </span>
+                        </span>
+                        <span className="text-right">
+                          <span className={cx("block text-[15px] font-semibold tnum", e.overridden && "text-brand-700")}>
+                            {e.awarded}<span className="text-ink-300">/{c.max}</span>
+                          </span>
+                          {e.overridden && <span className="block text-[11.5px] text-brand-600">tutor</span>}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Feedback */}
+      <section>
+        <h2 className="text-[22px] font-semibold tracking-[-0.02em]">What to work on</h2>
+        <p className="mt-1 text-[14.5px] text-ink-500">Every point links to the evidence it comes from. Tap a tag to jump to that moment.</p>
+        <div className="mt-5 grid gap-3 md:grid-cols-2">
+          {result.feedback.map((f, i) => {
+            const Icon = f.tone === "strength" ? CheckCircle2 : f.tone === "camera" ? Camera : AlertTriangle;
+            const colour = f.tone === "strength" ? "text-seen bg-seen-soft" : f.tone === "camera" ? "text-hidden bg-hidden-soft" : "text-said bg-said-soft";
+            return (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: i * 0.04 }}
+                className="flex gap-3.5 rounded-2xl bg-white p-4 ring-1 ring-line shadow-soft"
+              >
+                <span className={cx("grid h-9 w-9 shrink-0 place-items-center rounded-xl", colour)}><Icon className="h-[18px] w-[18px]" /></span>
+                <div className="min-w-0">
+                  <p className="text-[14.5px] leading-relaxed text-ink-800">{f.text}</p>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {f.evidence.map((id) => (
+                      <EvidenceTag key={id} id={id} onClick={() => { setSelected(f.criterionId); jump(evidenceTime(id)); }} />
+                    ))}
+                  </div>
+                </div>
+              </motion.div>
+            );
+          })}
+        </div>
+      </section>
+
+      {reviewSlot}
+
+      <Ledger data={data} onJump={jump} />
+
+      <section className="grid gap-4 rounded-2xl bg-mist p-6 text-[14px] text-ink-700 md:grid-cols-3">
+        <div className="flex gap-3">
+          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-brand-600" />
+          <p><span className="font-medium text-ink-900">Seen, not said.</span> A physical step only counts when the camera sees your hands do it for at least {result.minContactSec} seconds. Saying it never earns the mark.</p>
+        </div>
+        <div className="flex gap-3">
+          <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-brand-600" />
+          <p><span className="font-medium text-ink-900">AI observes, rules mark.</span> The AI only writes observations. Fixed rules ({result.engineVersion}) turn them into marks, so the same evidence always gets the same mark.</p>
+        </div>
+        <div className="flex gap-3">
+          <MessageSquareQuote className="mt-0.5 h-5 w-5 shrink-0 text-brand-600" />
+          <p><span className="font-medium text-ink-900">Formative only.</span> Draft mark scheme ({result.rubricVersion}), not yet clinically reviewed. Model {data.meta.model}, {data.meta.calls} AI calls, about ${data.meta.costUsd.toFixed(3)}.</p>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function labelFor(c: CriterionResult) {
+  if (c.kind === "communication" && c.status === "partial") return { ...STATUS.partial, label: "Partly heard" };
+  return STATUS[c.status];
+}
+
+function Ring({ value }: { value: number }) {
+  const r = 30, c = 2 * Math.PI * r;
+  return (
+    <svg viewBox="0 0 72 72" className="h-[72px] w-[72px] -rotate-90">
+      <circle cx="36" cy="36" r={r} fill="none" stroke="rgb(255 255 255 / 0.1)" strokeWidth="7" />
+      <motion.circle
+        cx="36" cy="36" r={r} fill="none" stroke="url(#ring)" strokeWidth="7" strokeLinecap="round"
+        strokeDasharray={c} initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - value) }}
+        transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
+      />
+      <defs>
+        <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#7fd3d2" /><stop offset="1" stopColor="#14898f" /></linearGradient>
+      </defs>
+    </svg>
+  );
+}
+
+export function StatusDot({ tone }: { tone: keyof typeof TONE_COLOUR }) {
+  if (tone === "hidden") return <span className="hatch h-3 w-3 shrink-0 rounded-full text-hidden ring-1 ring-hidden" />;
+  if (tone === "neutral") return <span className="h-3 w-3 shrink-0 rounded-full ring-[1.5px] ring-inset ring-ink-300" />;
+  if (tone === "said") return <span className="h-3 w-3 shrink-0 rounded-full ring-2 ring-inset ring-said" />;
+  return <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: TONE_COLOUR[tone] }} />;
+}
+
+function SelectedDetail({ c, data, onJump, evidenceTime }: { c: CriterionResult; data: ReportData; onJump: (s?: number) => void; evidenceTime: (id: string) => number | undefined }) {
+  const crit = CRITERIA.find((x) => x.id === c.id)!;
+  const s = labelFor(c);
+  const e = effective(c, data.review);
+  const obs = data.ledger.observations.filter((o) => c.evidence.includes(o.id));
+  return (
+    <motion.div key={c.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="rounded-2xl bg-white p-5 ring-1 ring-line shadow-soft">
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="text-[17px] font-semibold tracking-[-0.01em]">{c.title}</h3>
+        <Pill tone={s.tone === "neutral" ? "neutral" : s.tone}>{s.label}</Pill>
+        <span className="ml-auto text-[15px] font-semibold tnum">{e.awarded}/{c.max}</span>
+      </div>
+      <p className="mt-2 text-[14.5px] text-ink-700">{c.detail}</p>
+      {e.overridden && <p className="mt-2 rounded-lg bg-brand-50 px-3 py-2 text-[13.5px] text-brand-900">Tutor set this to {e.awarded}/{c.max}: {e.reason}</p>}
+      {obs.length > 0 && (
+        <ul className="mt-3 space-y-2">
+          {obs.map((o) => (
+            <li key={o.id} className="flex items-start gap-2.5 text-[13.5px]">
+              <EvidenceTag id={o.id} onClick={() => onJump(o.startSec)} />
+              <span className="text-ink-700">
+                <button onClick={() => onJump(o.startSec)} className="font-medium text-ink-900 tnum hover:text-brand-700">{fmt(o.startSec)}–{fmt(o.endSec)}</button>
+                {" · "}{o.note}
+                {o.zones.length > 0 && <span className="text-ink-500"> · {o.sides} side{o.sides === "both" ? "s" : ""}, {o.zones.join(", ")}</span>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {c.kind === "physical" && obs.length === 0 && c.evidence.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-1.5">{c.evidence.map((id) => <EvidenceTag key={id} id={id} onClick={() => onJump(evidenceTime(id))} />)}</div>
+      )}
+      <p className="mt-3 border-t border-line pt-3 text-[13px] text-ink-500">
+        <span className="font-medium text-ink-700">Counts as done when: </span>
+        {crit.kind === "physical" ? (crit as PhysicalCriterion).doneWhen : crit.text}
+      </p>
+    </motion.div>
+  );
+}
+
+function Ledger({ data, onJump }: { data: ReportData; onJump: (s?: number) => void }) {
+  const [open, setOpen] = useState(false);
+  const rows = [
+    ...data.ledger.observations.map((o) => ({ id: o.id, t: o.startSec, what: MANOEUVRE_LABEL[o.manoeuvre], kind: o.seen ? `Seen · ${o.visibility.replace("_", " ")}` : "Not seen", note: o.note, src: o.source })),
+    ...data.ledger.speech.map((s) => ({
+      id: s.id, t: s.timeSec,
+      what: s.kind === "announcement" ? `Said: ${MANOEUVRE_LABEL[s.manoeuvre].toLowerCase()}` : COMMUNICATION_LABEL[s.item],
+      kind: s.kind === "announcement" ? "Speech" : s.heard ? "Heard" : "Not heard", note: "", src: "survey",
+    })),
+  ].sort((a, b) => a.t - b.t);
+  return (
+    <section className="rounded-2xl bg-white ring-1 ring-line shadow-soft">
+      <button onClick={() => setOpen(!open)} className="flex w-full items-center justify-between px-5 py-4 text-left" aria-expanded={open}>
+        <span>
+          <span className="block text-[16px] font-semibold">Evidence ledger</span>
+          <span className="block text-[13.5px] text-ink-500">{data.ledger.observations.length} observations and {data.ledger.speech.length} speech events behind these marks</span>
+        </span>
+        <ChevronDown className={cx("h-5 w-5 text-ink-400 transition", open && "rotate-180")} />
+      </button>
+      {open && (
+        <div className="overflow-x-auto border-t border-line">
+          <table className="w-full min-w-[640px] text-left text-[13.5px]">
+            <thead className="text-ink-500">
+              <tr className="[&>th]:px-5 [&>th]:py-2.5 [&>th]:font-medium"><th>ID</th><th>Time</th><th>What</th><th>Type</th><th>Note</th></tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {rows.map((r) => (
+                <tr key={r.id} className="[&>td]:px-5 [&>td]:py-2.5 align-top">
+                  <td><EvidenceTag id={r.id} /></td>
+                  <td><button onClick={() => onJump(r.t)} className="tnum font-medium hover:text-brand-700">{fmt(r.t)}</button></td>
+                  <td className="font-medium">{r.what}</td>
+                  <td className="text-ink-500 whitespace-nowrap">{r.kind}{r.src === "verify" ? " · re-checked" : ""}</td>
+                  <td className="text-ink-700">{r.note}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}

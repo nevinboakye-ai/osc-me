@@ -27,3 +27,14 @@ Experiment 1 starts with 20 to 40 public respiratory demonstration videos. Gemin
 ## D-007 Gemini Flash, not Flash-Lite, marks physical steps (2026-11-26, Nevin)
 Partly supersedes D-004: physical-manoeuvre observation uses `gemini-3.8-flash` with the obs-v2 prompt. Flash-Lite may still be used for non-physical tasks (e.g. communication criteria) if it passes their thresholds.
 **Why:** on 8 labelled public videos (93 clips each), Flash-Lite credited announced-but-not-yet-done steps 53% of the time, including 10–17 s early; Flash 22%, all 0–2 s contacts at the clip edge, and 0/32 with a 3 s minimum-contact rule. Zones 93% vs 69%. **Cost:** about $0.006 per 23 s clip; roughly $0.05 per full exam, about $0.10 from 1 Jan 2027 when Flash's price doubles; still within the D-004 target. **Open:** the 3 s rule must be confirmed on new videos, and both models credited steps hidden from view (Tier B, muted video).
+
+## D-008 Build a working prototype before Gate 1 (2026-12-11, Nevin)
+Partly supersedes D-001. Nevin asked for a fully working, premium prototype now, before the remaining Experiment 1 checks. The Gate 1 checks (new videos, muted-audio test, filming session) still decide whether OSC.ME is used with real students.
+**Why:** to see and test the product end to end. **Guardrails kept:** formative only, draft rubric labelled as such, no report shown when AI output fails validation, invite-only accounts when hosted.
+
+## D-009 Prototype hosting: Vercel + Supabase, London (2026-12-11, Nevin)
+The app lives in `web/` and runs on Vercel (region `lhr1`) with Supabase (London) for Postgres and a private Storage bucket. Without Supabase settings it runs fully locally. Accounts use the app's own email and password sign-in (scrypt hashes, signed session cookie) with an invite code, instead of Supabase Auth, to keep the prototype small. Only the server talks to Supabase (service role key); RLS is enabled with no policies, so the public anon key can read nothing.
+**Accepted limits:** marking runs inside the request's `after()` window (up to 300 s on Vercel); a stuck job is marked failed after 8 minutes and can be retried. Gemini runs on the Gemini API (not yet Vertex AI `europe-west2`, see D-005) — move before any external users.
+
+## D-010 Pipeline: one survey pass, then targeted re-checks (2026-12-11, proposed by Claude)
+Gemini watches the whole recording once (observations, announcements, communication items), then re-checks up to 6 moments: steps that were announced but not seen, contact under 6 s, a view that wasn't clear, or unclear sides. Speech only chooses where to look. Re-check results replace the survey observation for that step. The engine then applies D-007's 3-second minimum contact, never credits out-of-view steps, and gives partial marks for missing zones or sides.

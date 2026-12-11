@@ -1,0 +1,5 @@
+{
+  "tracheal_position": {"manoeuvre":"tracheal_position","seen":true,"start":"01:52","end":"01:58","sides":"not_applicable","zones":[],"visibility":"clear","note":"Two fingers resting in the suprasternal notch."},
+  "chest_expansion_back": {"manoeuvre":"chest_expansion_back","seen":false,"start":"05:04","end":"05:04","sides":"unclear","zones":[],"visibility":"clear","note":"Examiner moves behind the patient but no hands are placed on the back ribs."},
+  "percussion_back": {"manoeuvre":"percussion_back","seen":true,"start":"05:20","end":"05:41","sides":"unclear","zones":[],"visibility":"out_of_view","note":"Hands are hidden behind the patient for the whole clip."}
+}

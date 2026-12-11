@@ -1,9 +1,11 @@
 # Status
 
-Last updated 2026-11-26.
+Last updated 2026-12-11.
 
 ## Implemented
-- Nothing user-facing yet.
+- Web prototype (`web/`, branch `prototype`): marketing site, sign-up with invite code, student portal (dashboard, new attempt with upload or in-browser recording, consent step, attempt history, delete recording or attempt), live processing screen, evidence report (video with clickable evidence timeline, marks, feedback citing observation IDs, evidence ledger), educator portal (cohort, review and override marks with reasons), sample report.
+- Marking engine (`web/src/lib/engine`): deterministic, 9 unit tests. Analysis pipeline with Gemini (D-010).
+- Verified end to end in a browser with recorded model output (replay). **Not yet run against the live Gemini API** (the key is only on Nevin's Mac, whose disk is full). Not yet deployed.
 - Experiment 1 pack (v2 protocol using public demo videos; v1 run scripts kept for the short filming session): protocol, 36 balanced run scripts (`tools/gen_runs.py` regenerates them), consent form, labelling template.
 
 ## In progress

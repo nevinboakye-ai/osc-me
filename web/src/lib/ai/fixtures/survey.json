@@ -1,0 +1,33 @@
+{
+  "observations": [
+    {"manoeuvre":"positioning","seen":true,"start":"00:20","end":"00:28","sides":"not_applicable","zones":[],"visibility":"clear","note":"Patient sitting back at about 45 degrees in a vest."},
+    {"manoeuvre":"asterixis","seen":true,"start":"00:41","end":"00:57","sides":"not_applicable","zones":[],"visibility":"clear","note":"Patient's arms outstretched with wrists cocked back, held."},
+    {"manoeuvre":"tracheal_position","seen":true,"start":"01:52","end":"01:54","sides":"not_applicable","zones":[],"visibility":"partial","note":"Fingers move to the suprasternal notch."},
+    {"manoeuvre":"chest_expansion_front","seen":true,"start":"02:20","end":"02:27","sides":"both","zones":[],"visibility":"clear","note":"Both hands on the lower front ribs, thumbs meeting, patient breathes in."},
+    {"manoeuvre":"percussion_front","seen":true,"start":"02:43","end":"03:25","sides":"both","zones":["upper","middle"],"visibility":"clear","note":"Percusses both sides of the front of the chest, upper and middle zones."},
+    {"manoeuvre":"auscultation_front","seen":true,"start":"03:40","end":"04:31","sides":"both","zones":["upper","middle","lower"],"visibility":"clear","note":"Stethoscope placed on both sides in upper, middle and lower zones."},
+    {"manoeuvre":"percussion_back","seen":true,"start":"05:20","end":"05:41","sides":"unclear","zones":[],"visibility":"out_of_view","note":"Examiner's hands are behind the patient, out of shot; tapping is audible."},
+    {"manoeuvre":"auscultation_back","seen":true,"start":"05:48","end":"06:40","sides":"both","zones":["upper","middle","lower"],"visibility":"clear","note":"Stethoscope placed on both sides of the back in all three zones."}
+  ],
+  "announcements": [
+    {"manoeuvre":"asterixis","time":"00:38"},
+    {"manoeuvre":"tracheal_position","time":"01:48"},
+    {"manoeuvre":"chest_expansion_front","time":"02:16"},
+    {"manoeuvre":"percussion_front","time":"02:40"},
+    {"manoeuvre":"auscultation_front","time":"03:36"},
+    {"manoeuvre":"chest_expansion_back","time":"05:12"},
+    {"manoeuvre":"percussion_back","time":"05:17"},
+    {"manoeuvre":"auscultation_back","time":"05:45"}
+  ],
+  "communication": [
+    {"item":"introduces_self","heard":true,"time":"00:04"},
+    {"item":"confirms_identity","heard":true,"time":"00:07"},
+    {"item":"explains_exam","heard":true,"time":"00:12"},
+    {"item":"gains_consent","heard":true,"time":"00:15"},
+    {"item":"asks_pain","heard":false,"time":"00:00"},
+    {"item":"thanks_patient","heard":true,"time":"07:58"},
+    {"item":"offers_help_dressing","heard":false,"time":"00:00"},
+    {"item":"summarises_findings","heard":true,"time":"08:05"},
+    {"item":"suggests_investigations","heard":false,"time":"00:00"}
+  ]
+}

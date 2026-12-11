@@ -1,0 +1,38 @@
+import { notFound } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
+import { requireUser } from "@/lib/auth";
+import { statusView } from "@/lib/api";
+import { store } from "@/lib/store";
+import { reportData, when } from "@/lib/views";
+import { AttemptActions } from "@/components/app/AttemptActions";
+import { Processing } from "@/components/app/Processing";
+import { Report } from "@/components/report/Report";
+import { ButtonLink, Card } from "@/components/ui";
+
+export const metadata = { title: "Attempt" };
+
+export default async function AttemptPage({ params }: { params: Promise<{ id: string }> }) {
+  const user = await requireUser("student");
+  const a = await store().getAttempt((await params).id);
+  if (!a || a.userId !== user.id) notFound();
+
+  return (
+    <div>
+      <ButtonLink href="/app/attempts" variant="ghost" className="-ml-3 h-9 px-3 text-[14px]"><ArrowLeft className="h-4 w-4" /> My attempts</ButtonLink>
+      <div className="mb-8 mt-3 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-[32px] font-semibold tracking-[-0.03em]">{a.title}</h1>
+          <p className="mt-1 text-[14.5px] text-ink-500 tnum">Respiratory examination · {when(a.createdAt)}</p>
+        </div>
+        {a.status !== "processing" && a.status !== "queued" && <AttemptActions id={a.id} hasVideo={Boolean(a.video && !a.video.deleted)} />}
+      </div>
+      {a.status === "complete" && a.result && a.ledger ? (
+        <Report data={reportData(a, user.name)} />
+      ) : a.status === "awaiting_upload" ? (
+        <Card className="p-8 text-[15px] text-ink-700">The upload for this attempt didn’t finish. Delete it and record a new attempt.</Card>
+      ) : (
+        <Processing id={a.id} initial={statusView(a)} canRetry />
+      )}
+    </div>
+  );
+}

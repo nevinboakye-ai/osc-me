@@ -1,0 +1,106 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --color-ink-950: #061214;
+  --color-ink-900: #0b1b1f;
+  --color-ink-800: #15282d;
+  --color-ink-700: #2f4449;
+  --color-ink-500: #5b6f74;
+  --color-ink-400: #7f9196;
+  --color-ink-300: #a9b8bb;
+  --color-ink-200: #d3dcde;
+  --color-line: #e2e9ea;
+  --color-mist: #f3f6f6;
+  --color-paper: #ffffff;
+
+  --color-brand-950: #032528;
+  --color-brand-900: #05363a;
+  --color-brand-800: #0a4a4f;
+  --color-brand-700: #0b5d63;
+  --color-brand-600: #0e7279;
+  --color-brand-500: #14898f;
+  --color-brand-400: #3fb1b4;
+  --color-brand-300: #7fd3d2;
+  --color-brand-100: #d5ecec;
+  --color-brand-50: #eef7f7;
+
+  --color-seen: #0e8a62;
+  --color-seen-soft: #e3f4ec;
+  --color-partial: #b8760a;
+  --color-partial-soft: #fbf0d9;
+  --color-said: #d9482f;
+  --color-said-soft: #fce8e3;
+  --color-hidden: #5f6e80;
+  --color-hidden-soft: #eceff3;
+
+  --shadow-soft: 0 1px 2px rgb(6 18 20 / 0.04), 0 8px 24px -8px rgb(6 18 20 / 0.10);
+  --shadow-lift: 0 1px 2px rgb(6 18 20 / 0.05), 0 24px 48px -16px rgb(6 18 20 / 0.22);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-paper text-ink-900;
+    font-feature-settings: "ss01", "cv11";
+  }
+  ::selection {
+    background: var(--color-brand-100);
+    color: var(--color-brand-900);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+}
+
+@utility tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+@utility hatch {
+  background-image: repeating-linear-gradient(135deg, currentColor 0 1.5px, transparent 1.5px 6px);
+}
+
+@utility grain {
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+@keyframes shimmer {
+  from { background-position: -400px 0; }
+  to { background-position: 400px 0; }
+}
+@utility skeleton {
+  background: linear-gradient(90deg, var(--color-mist) 0%, #e9eeee 40%, var(--color-mist) 80%);
+  background-size: 800px 100%;
+  animation: shimmer 1.4s linear infinite;
+  border-radius: 10px;
+}
+
+@keyframes trace {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes pulse-ring {
+  0% { transform: scale(0.9); opacity: 0.7; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+@keyframes sweep {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
