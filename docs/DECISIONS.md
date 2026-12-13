@@ -44,3 +44,6 @@ For the video overlay, Gemini also returns approximate positions: a box around t
 
 ## D-012 Shrink large videos in the browser (2026-12-13, Nevin)
 Supabase's free plan caps uploads at 50 MB. Videos over the limit are re-encoded on the student's device (WebCodecs via mediabunny) to 540p at 24 fps, with the bitrate sized to fit, before upload. Audio is kept for communication marks. In-site recording uses 540p at about 420 kbps, so about 12 minutes fits without re-encoding. The AI watches at low resolution, so marking loses nothing. Chosen over Supabase Pro (paid).
+
+## D-013 Live feedback = on-device framing coaching, not live marking (2026-12-13, proposed by Claude, Nevin asked for live feedback)
+Live marking with Gemini's streaming API sees about one low-quality frame a second, which is too coarse for "seen, not said" and costs more. Instead the recorder runs a small pose model on the device to check that the patient, both people and hands are in frame, with enough light. Practice mode keeps showing silent visual warnings while recording (nothing spoken, so nothing gets into the recording); Exam mode shows only a countdown. Marks still come only from the full analysis after upload. Early marks are shown on the processing screen only once they are final (not waiting on a re-check).

@@ -9,6 +9,7 @@ import { CRITERIA, MANOEUVRE_LABEL, COMMUNICATION_LABEL, type PhysicalCriterion 
 import { cx, EvidenceTag, Pill } from "@/components/ui";
 import { effective, STATUS, TONE_COLOUR, totals, type ReportData } from "./model";
 import { EvidencePlayer, type PlayerHandle } from "./EvidencePlayer";
+import { CountUp, ScoreRing } from "@/components/app/viz";
 import { InfoPopover } from "./InfoPopover";
 import { CriterionGuide, bodyTargetOf } from "./CriterionGuide";
 import { BodyMap } from "./BodyMap";
@@ -38,9 +39,11 @@ export function Report({ data, reviewSlot }: { data: ReportData; reviewSlot?: Re
     return ledger.speech.find((x) => x.id === id)?.timeSec;
   };
   const jump = (sec?: number) => sec !== undefined && player.current?.seek(sec);
+  const playerBox = useRef<HTMLDivElement>(null);
   const select = (c: CriterionResult) => {
     setSelected(c.id);
     jump(c.startSec);
+    if (window.innerWidth < 1024) playerBox.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const physMax = result.totals.physical.max;
@@ -57,50 +60,44 @@ export function Report({ data, reviewSlot }: { data: ReportData; reviewSlot?: Re
       )}
 
       {/* Summary */}
-      <section className="grid gap-4 lg:grid-cols-[1.1fr_1fr_1.3fr]">
-        <div className="relative overflow-hidden rounded-2xl bg-ink-950 p-6 text-white shadow-lift">
-          <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-brand-500/25 blur-3xl" />
-          <p className="text-[13px] font-medium text-brand-300">Physical examination</p>
-          <div className="mt-4 flex items-center gap-5">
-            <Ring value={pct} />
+      <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+        className="relative overflow-hidden rounded-[28px] bg-ink-950 p-5 text-white shadow-lift sm:p-7">
+        <div className="grain absolute inset-0 opacity-60" />
+        <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-brand-500/30 blur-3xl" />
+        <div className="relative grid gap-5 lg:grid-cols-[auto_1fr_1.2fr] lg:items-center lg:gap-8">
+          <div className="flex items-center gap-4">
+            <ScoreRing value={pct} size={104} stroke={10} dark>
+              <span className="block text-[28px] font-semibold leading-none tracking-[-0.03em]"><CountUp value={Math.round(pct * 100)} suffix="%" /></span>
+            </ScoreRing>
             <div>
-              <p className="text-[40px] font-semibold leading-none tracking-[-0.03em] tnum">
-                {t.physical}<span className="text-white/40">/{assessable}</span>
-              </p>
-              <p className="mt-2 text-[13.5px] text-white/60">
-                marks from steps the camera could see{assessable < physMax ? ` · ${physMax - assessable} out of view` : ""}
-              </p>
+              <p className="text-[13px] font-medium text-brand-300">Physical examination</p>
+              <p className="mt-1 text-[30px] font-semibold leading-none tracking-[-0.03em] tnum">{t.physical}<span className="text-white/40">/{assessable}</span></p>
+              <p className="mt-1.5 text-[12.5px] text-white/55">from what the camera could see{assessable < physMax ? ` · ${physMax - assessable} out of view` : ""}</p>
               {data.previous && <Delta now={t.physical} before={data.previous.physical} dark />}
             </div>
           </div>
-        </div>
-        <div className="rounded-2xl bg-white p-6 ring-1 ring-line shadow-soft">
-          <p className="text-[13px] font-medium text-ink-500">Communication</p>
-          <p className="mt-4 text-[40px] font-semibold leading-none tracking-[-0.03em] tnum">
-            {t.communication}<span className="text-ink-300">/{result.totals.communication.max}</span>
-          </p>
-          <p className="mt-2 text-[13.5px] text-ink-500">marked from what you said</p>
-          {data.previous && <Delta now={t.communication} before={data.previous.communication} />}
-          <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-mist">
-            <div className="h-full rounded-full bg-brand-500" style={{ width: `${(t.communication / result.totals.communication.max) * 100}%` }} />
+          <div className="rounded-2xl bg-white/[0.06] p-4 ring-1 ring-inset ring-white/10">
+            <p className="text-[13px] font-medium text-white/60">Communication</p>
+            <p className="mt-1 text-[26px] font-semibold leading-none tracking-[-0.03em] tnum">{t.communication}<span className="text-white/40">/{result.totals.communication.max}</span></p>
+            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10">
+              <motion.div className="h-full rounded-full bg-brand-300" initial={{ width: 0 }} animate={{ width: `${(t.communication / result.totals.communication.max) * 100}%` }} transition={{ duration: 1, delay: 0.3, ease: [0.16, 1, 0.3, 1] }} />
+            </div>
+            {data.previous && <Delta now={t.communication} before={data.previous.communication} dark />}
           </div>
-        </div>
-        <div className="rounded-2xl bg-white p-6 ring-1 ring-line shadow-soft">
-          <p className="text-[13px] font-medium text-ink-500">What the camera saw</p>
-          <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5 text-[14px]">
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-2 text-[13.5px] sm:grid-cols-3 lg:grid-cols-2">
             {([
               ["seen", "Seen in full"], ["partial", "Partly seen"], ["said_not_seen", "Said, not seen"],
               ["brief", "Too brief"], ["not_visible", "Out of view"], ["not_seen", "Not seen"],
-            ] as const).map(([k, label]) => (
-              <li key={k} className="flex items-center gap-2.5">
+            ] as const).map(([k, label], i) => (
+              <motion.li key={k} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.25 + i * 0.05 }} className="flex items-center gap-2">
                 <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: TONE_COLOUR[STATUS[k].tone] }} />
-                <span className="text-ink-700">{label}</span>
+                <span className="truncate text-white/70">{label}</span>
                 <span className="ml-auto font-semibold tnum">{result.counts[k]}</span>
-              </li>
+              </motion.li>
             ))}
           </ul>
         </div>
-      </section>
+      </motion.section>
 
       {review && (
         <div className="flex items-start gap-3 rounded-2xl bg-white p-4 ring-1 ring-line shadow-soft">
@@ -118,8 +115,8 @@ export function Report({ data, reviewSlot }: { data: ReportData; reviewSlot?: Re
       <Priorities data={data} onPick={(c) => select(c)} />
 
       {/* Player + criteria */}
-      <section className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-        <div className="lg:sticky lg:top-6 space-y-4">
+      <section className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <div ref={playerBox} className="scroll-mt-16 space-y-4 lg:sticky lg:top-6">
           <EvidencePlayer ref={player} data={data} selectedId={selected} onSelect={(id) => setSelected(id)} />
           {sel && <SelectedDetail c={sel} data={data} onJump={jump} evidenceTime={evidenceTime} />}
         </div>
@@ -226,23 +223,6 @@ export function Report({ data, reviewSlot }: { data: ReportData; reviewSlot?: Re
 function labelFor(c: CriterionResult) {
   if (c.kind === "communication" && c.status === "partial") return { ...STATUS.partial, label: "Partly heard" };
   return STATUS[c.status];
-}
-
-function Ring({ value }: { value: number }) {
-  const r = 30, c = 2 * Math.PI * r;
-  return (
-    <svg viewBox="0 0 72 72" className="h-[72px] w-[72px] -rotate-90">
-      <circle cx="36" cy="36" r={r} fill="none" stroke="rgb(255 255 255 / 0.1)" strokeWidth="7" />
-      <motion.circle
-        cx="36" cy="36" r={r} fill="none" stroke="url(#ring)" strokeWidth="7" strokeLinecap="round"
-        strokeDasharray={c} initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - value) }}
-        transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
-      />
-      <defs>
-        <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#7fd3d2" /><stop offset="1" stopColor="#14898f" /></linearGradient>
-      </defs>
-    </svg>
-  );
 }
 
 export function StatusDot({ tone }: { tone: keyof typeof TONE_COLOUR }) {
@@ -383,12 +363,12 @@ function Priorities({ data, onPick }: { data: ReportData; onPick: (c: CriterionR
         <h2 className="text-[17px] font-semibold tracking-[-0.01em]">Your next three priorities</h2>
         <p className="text-[13.5px] text-ink-500">Fixing these is worth up to <span className="font-semibold text-ink-900">+{gain} marks</span></p>
       </div>
-      <ol className="mt-4 grid gap-3 md:grid-cols-3">
+      <ol className="-mx-5 mt-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-1 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0">
         {items.map(({ c, lost }, i) => {
           const f = data.result.feedback.find((x) => x.criterionId === c.id && x.tone !== "strength");
           const s = labelFor(c);
           return (
-            <li key={c.id} className="flex">
+            <li key={c.id} className="flex w-[78%] shrink-0 snap-start md:w-auto">
               <button onClick={() => onPick(c)} className="group flex w-full flex-col rounded-xl bg-mist/70 p-4 text-left ring-1 ring-transparent transition hover:bg-white hover:ring-line hover:shadow-soft">
                 <span className="flex items-center gap-2 text-[12.5px] text-ink-500">
                   <span className="grid h-5 w-5 place-items-center rounded-full bg-ink-900 text-[11px] font-semibold text-white">{i + 1}</span>

@@ -19,10 +19,10 @@ export default async function AttemptPage({ params }: { params: Promise<{ id: st
   return (
     <div>
       <ButtonLink href="/app/attempts" variant="ghost" className="-ml-3 h-9 px-3 text-[14px]"><ArrowLeft className="h-4 w-4" /> My attempts</ButtonLink>
-      <div className="mb-8 mt-3 flex flex-wrap items-end justify-between gap-4">
+      <div className="mb-5 mt-1 flex items-start justify-between gap-3 sm:mb-8 sm:mt-3 sm:items-end">
         <div>
-          <h1 className="text-[32px] font-semibold tracking-[-0.03em]">{a.title}</h1>
-          <p className="mt-1 text-[14.5px] text-ink-500 tnum">Respiratory examination · {when(a.createdAt)}</p>
+          <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.03em] sm:text-[32px]">{a.title}</h1>
+          <p className="mt-1 text-[13.5px] text-ink-500 tnum sm:text-[14.5px]">Respiratory examination · {when(a.createdAt)}</p>
         </div>
         {a.status !== "processing" && a.status !== "queued" && <AttemptActions id={a.id} hasVideo={Boolean(a.video && !a.video.deleted)} />}
       </div>

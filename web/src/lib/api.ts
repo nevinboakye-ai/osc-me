@@ -20,5 +20,5 @@ export async function loadForUser(id: string): Promise<{ user: User; attempt: At
 
 /** What the browser may see about an attempt while it runs. */
 export function statusView(a: Attempt) {
-  return { id: a.id, status: a.status, stages: a.stages, error: a.error?.message ?? null, updatedAt: a.updatedAt };
+  return { id: a.id, status: a.status, stages: a.stages, error: a.error?.message ?? null, updatedAt: a.updatedAt, early: a.status === "processing" ? (a.early ?? null) : null };
 }

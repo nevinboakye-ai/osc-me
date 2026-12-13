@@ -244,7 +244,7 @@ export function EvidencePlayer({ data, selectedId, onSelect, ref }: { data: Repo
           </div>
           <span className="pointer-events-none absolute -top-1 -bottom-1 w-0.5 rounded bg-white shadow-[0_0_12px_rgba(255,255,255,0.8)]" style={{ left: `${Math.min(100, (time / total) * 100)}%` }} />
         </div>
-        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[12px] text-white/55">
+        <div className="mt-3 hidden flex-wrap gap-x-4 gap-y-1.5 text-[12px] text-white/55 sm:flex">
           <Legend swatch={<span className="h-2 w-3.5 rounded-sm bg-seen" />} label="Seen" />
           <Legend swatch={<span className="h-2 w-3.5 rounded-sm bg-partial" />} label="Partly" />
           <Legend swatch={<span className="h-2 w-3.5 rounded-sm ring-[1.5px] ring-inset ring-said" />} label="Said, not seen" />

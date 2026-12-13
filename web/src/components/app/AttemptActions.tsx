@@ -33,9 +33,9 @@ export function AttemptActions({ id, hasVideo }: { id: string; hasVideo: boolean
     );
   }
   return (
-    <div className="flex flex-wrap gap-2">
-      {hasVideo && <Button variant="secondary" className="h-10" onClick={() => setConfirm("video")}><VideoOff className="h-4 w-4" /> Delete recording</Button>}
-      <Button variant="secondary" className="h-10" onClick={() => setConfirm("all")}><Trash2 className="h-4 w-4" /> Delete attempt</Button>
+    <div className="flex shrink-0 gap-2">
+      {hasVideo && <Button variant="secondary" className="h-10 px-3 sm:px-4" onClick={() => setConfirm("video")} aria-label="Delete recording"><VideoOff className="h-4 w-4" /><span className="hidden sm:inline">Delete recording</span></Button>}
+      <Button variant="secondary" className="h-10 px-3 sm:px-4" onClick={() => setConfirm("all")} aria-label="Delete attempt"><Trash2 className="h-4 w-4" /><span className="hidden sm:inline">Delete attempt</span></Button>
     </div>
   );
 }

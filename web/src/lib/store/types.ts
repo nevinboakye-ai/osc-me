@@ -47,6 +47,16 @@ export interface Review {
   overrides: Record<string, { awarded: number; reason: string }>;
 }
 
+export interface EarlyMark {
+  id: string;
+  title: string;
+  kind: "physical" | "communication";
+  /** null while the step is still being re-checked. */
+  status: string | null;
+  awarded: number | null;
+  max: number;
+}
+
 export interface Attempt {
   id: string;
   userId: string;
@@ -66,6 +76,8 @@ export interface Attempt {
     calls: AiCall[];
     costUsd: number;
   };
+  /** Marks that are already final while the rest are still being checked. Shown on the processing screen. */
+  early?: EarlyMark[];
   ledger?: Ledger;
   result?: EngineResult;
   review?: Review;

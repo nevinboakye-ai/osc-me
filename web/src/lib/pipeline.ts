@@ -5,7 +5,19 @@ import type { Observation } from "@/lib/ai/schema";
 import { PROMPT_VERSION } from "@/lib/ai/prompts";
 import { buildLedger, verificationTargets } from "@/lib/engine/ledger";
 import { score } from "@/lib/engine/score";
-import type { Manoeuvre } from "@/lib/station/respiratory";
+import { PHYSICAL, type Manoeuvre } from "@/lib/station/respiratory";
+import type { EarlyMark } from "@/lib/store/types";
+import type { Survey } from "@/lib/ai/schema";
+
+/** Marks for every step that will not change: everything except steps still waiting for a re-check. */
+function earlyMarks(survey: Survey, verified: Partial<Record<Manoeuvre, Observation>>, pending: Set<Manoeuvre>, durationSec?: number): EarlyMark[] {
+  const r = score(buildLedger(survey, verified, durationSec));
+  return r.criteria.map((c) => {
+    const m = PHYSICAL.find((p) => p.id === c.id)?.manoeuvre;
+    const waiting = m !== undefined && pending.has(m);
+    return { id: c.id, title: c.title, kind: c.kind, status: waiting ? null : c.status, awarded: waiting ? null : c.awarded, max: c.max };
+  });
+}
 import { STAGES, store, type AiCall, type Attempt, type StageKey } from "@/lib/store";
 
 export const STALE_AFTER_MS = 8 * 60_000;
@@ -31,6 +43,7 @@ export async function claim(id: string): Promise<boolean> {
       ok = true;
       a.status = "processing";
       a.error = undefined;
+      a.early = undefined;
       a.stages = freshStages();
       setStage(a, "upload", "done");
       setStage(a, "prepare", "active");
@@ -72,7 +85,9 @@ export async function runAttempt(id: string): Promise<void> {
     const survey = await ai.survey(handle, attempt.video.durationSec);
     calls.push(survey.call);
     const targets = verificationTargets(survey.data, attempt.video.durationSec ?? 0);
+    const pending = new Set(targets.map((t) => t.manoeuvre));
     await update((a) => {
+      a.early = earlyMarks(survey.data, {}, pending, attempt.video?.durationSec);
       setStage(a, "survey", "done", `${survey.data.observations.length} observations`);
       setStage(a, "verify", targets.length ? "active" : "skipped", targets.length ? `${targets.length} moments` : "Nothing needed a closer look");
     });
@@ -84,8 +99,10 @@ export async function runAttempt(id: string): Promise<void> {
       const r = await ai.verify(handle, t.manoeuvre, t.startSec, t.endSec, t.reason);
       calls.push(r.call);
       verified[t.manoeuvre] = { ...r.data, manoeuvre: t.manoeuvre };
+      pending.delete(t.manoeuvre);
       done++;
-      await update((a) => setStage(a, "verify", "active", `${done} of ${targets.length} moments checked`));
+      const early = earlyMarks(survey.data, verified, pending, attempt.video?.durationSec);
+      await update((a) => { a.early = early; setStage(a, "verify", "active", `${done} of ${targets.length} moments checked`); });
     });
     if (targets.length) await update((a) => setStage(a, "verify", "done", `${targets.length} moments checked`));
 
@@ -103,6 +120,7 @@ export async function runAttempt(id: string): Promise<void> {
       a.analysis = { model: ai.model, promptVersion: PROMPT_VERSION, survey: survey.data, verifyTargets: targets, calls, costUsd };
       a.ledger = ledger;
       a.result = result;
+      a.early = undefined;
     });
     console.info(JSON.stringify({ event: "attempt_complete", attemptId: id, costUsd, calls: calls.length }));
   } catch (e) {
@@ -111,6 +129,7 @@ export async function runAttempt(id: string): Promise<void> {
     await update((a) => {
       setStage(a, current, "failed");
       a.status = "failed";
+      a.early = undefined; // never leave partial marks on a failed attempt
       a.error = { message, at: new Date().toISOString() };
     }).catch(() => undefined);
   } finally {

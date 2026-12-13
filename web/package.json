@@ -3,14 +3,16 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "npm run coach-assets && next dev",
+    "build": "npm run coach-assets && next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run"
+    "test": "vitest run",
+    "coach-assets": "node -e \"const fs=require('fs');fs.mkdirSync('public/coach/wasm',{recursive:true});for(const f of ['vision_wasm_internal.js','vision_wasm_internal.wasm'])fs.copyFileSync('node_modules/@mediapipe/tasks-vision/wasm/'+f,'public/coach/wasm/'+f)\""
   },
   "dependencies": {
     "@google/genai": "^3.9.0",
+    "@mediapipe/tasks-vision": "^1.4.0",
     "@supabase/supabase-js": "^2.120.0",
     "clsx": "^2.1.1",
     "geist": "^1.10.0",
