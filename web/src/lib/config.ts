@@ -36,5 +36,10 @@ export const config = {
   dataDir: () => env("OSCME_DATA_DIR") ?? path.resolve(/*turbopackIgnore: true*/ process.cwd(), ".data"),
   supabaseUrl: () => env("SUPABASE_URL"),
   supabaseServiceKey: () => env("SUPABASE_SERVICE_ROLE_KEY"),
-  maxUploadBytes: 1024 * 1024 * 1024,
+  /** Largest upload accepted. Supabase's free plan caps each file at 50 MB; bigger videos are compressed in the browser first. */
+  maxUploadBytes: () => {
+    const mb = Number(env("OSCME_MAX_UPLOAD_MB"));
+    if (Number.isFinite(mb) && mb > 0) return Math.round(mb * 1024 * 1024);
+    return env("SUPABASE_URL") ? 50 * 1024 * 1024 : 1024 * 1024 * 1024;
+  },
 };

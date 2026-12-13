@@ -22,7 +22,7 @@ export async function PUT(req: Request, ctx: Ctx) {
   const limit = new Transform({
     transform(chunk, _enc, cb) {
       bytes += chunk.length;
-      if (bytes > config.maxUploadBytes) cb(new Error("too large"));
+      if (bytes > config.maxUploadBytes()) cb(new Error("too large"));
       else cb(null, chunk);
     },
   });

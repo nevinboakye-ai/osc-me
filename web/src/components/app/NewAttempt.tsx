@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { InfoPopover } from "@/components/report/InfoPopover";
+import { canCompress, compressVideo } from "@/lib/compress";
 import { CriterionGuide } from "@/components/report/CriterionGuide";
 
 import { useEffect, useRef, useState } from "react";
@@ -34,26 +35,37 @@ function readDuration(url: string): Promise<number | undefined> {
   });
 }
 
-export function NewAttempt({ aiReady }: { aiReady: boolean }) {
+export function NewAttempt({ aiReady, maxUploadBytes }: { aiReady: boolean; maxUploadBytes: number }) {
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [consent, setConsent] = useState(false);
   const [source, setSource] = useState<Source | null>(null);
   const [title, setTitle] = useState("");
-  const [phase, setPhase] = useState<"idle" | "uploading" | "starting">("idle");
+  const [phase, setPhase] = useState<"idle" | "compressing" | "uploading" | "starting">("idle");
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
 
   async function submit() {
     if (!source) return;
     setError(null);
-    setPhase("uploading");
     setProgress(0);
     try {
-      const mime = source.mime.split(";")[0];
+      let blob = source.blob;
+      let mime = source.mime.split(";")[0];
+      if (blob.size > maxUploadBytes * 0.97) {
+        if (!(await canCompress())) {
+          throw new Error(`This video is ${(blob.size / 1024 / 1024).toFixed(0)} MB, over the ${Math.round(maxUploadBytes / 1024 / 1024)} MB limit, and this browser can't shrink it. Try Chrome or Edge on a computer, or use "Record here".`);
+        }
+        setPhase("compressing");
+        blob = await compressVideo(blob, maxUploadBytes, setProgress);
+        mime = "video/mp4";
+        if (blob.size > maxUploadBytes) throw new Error("This video is too long to fit even after compressing. Please keep recordings under about 15 minutes.");
+        setProgress(0);
+      }
+      setPhase("uploading");
       const created = await fetch("/api/attempts", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: title.trim() || undefined, mime, size: source.blob.size, durationSec: source.duration ? Math.round(source.duration) : undefined }),
+        body: JSON.stringify({ title: title.trim() || undefined, mime, size: blob.size, durationSec: source.duration ? Math.round(source.duration) : undefined }),
       });
       const c = await created.json();
       if (!created.ok) throw new Error(c.error ?? "Couldn't start the upload.");
@@ -64,7 +76,7 @@ export function NewAttempt({ aiReady }: { aiReady: boolean }) {
         xhr.upload.onprogress = (e) => e.lengthComputable && setProgress(e.loaded / e.total);
         xhr.onload = () => (xhr.status < 300 ? resolve() : reject(new Error("The upload failed. Please try again.")));
         xhr.onerror = () => reject(new Error("The upload was interrupted. Check your connection and try again."));
-        xhr.send(source.blob);
+        xhr.send(blob);
       });
       setPhase("starting");
       const started = await fetch(`/api/attempts/${c.id}/process`, { method: "POST" });
@@ -167,7 +179,7 @@ export function NewAttempt({ aiReady }: { aiReady: boolean }) {
                     {phase !== "idle" && (
                       <div className="mt-5">
                         <div className="flex justify-between text-[13px] text-ink-500 tnum">
-                          <span>{phase === "uploading" ? "Uploading securely" : "Starting marking"}</span>
+                          <span>{phase === "compressing" ? "Shrinking the video on your device" : phase === "uploading" ? "Uploading securely" : "Starting marking"}</span>
                           <span>{Math.round(progress * 100)}%</span>
                         </div>
                         <div className="mt-2 h-2 overflow-hidden rounded-full bg-mist">
@@ -226,7 +238,7 @@ function Capture({ onReady }: { onReady: (s: Source) => void }) {
         >
           <span className="grid h-14 w-14 place-items-center rounded-2xl bg-white text-brand-700 shadow-soft ring-1 ring-line"><FileVideo className="h-6 w-6" /></span>
           <span className="mt-4 text-[16px] font-semibold">Drop your recording here, or choose a file</span>
-          <span className="mt-1 text-[14px] text-ink-500">MP4, MOV or WebM, up to 1 GB. On a phone this can open your camera.</span>
+          <span className="mt-1 text-[14px] text-ink-500">MP4, MOV or WebM. Large videos are shrunk on your device before upload. On a phone this can open your camera.</span>
           <input type="file" accept="video/*" capture="environment" className="sr-only" onChange={(e) => pickFile(e.target.files?.[0])} />
           {err && <span className="mt-3 text-[14px] text-said">{err}</span>}
         </label>
@@ -256,7 +268,7 @@ function Recorder({ onReady }: { onReady: (s: Source) => void }) {
   async function start() {
     setErr(null);
     try {
-      stream.current = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: "environment" }, audio: true });
+      stream.current = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 960 }, height: { ideal: 540 }, frameRate: { ideal: 24, max: 30 }, facingMode: "environment" }, audio: true });
       if (live.current) { live.current.srcObject = stream.current; await live.current.play(); }
       setState("ready");
     } catch {
@@ -268,7 +280,7 @@ function Recorder({ onReady }: { onReady: (s: Source) => void }) {
     if (!stream.current) return;
     const mime = pickMime();
     chunks.current = [];
-    const r = new MediaRecorder(stream.current, { mimeType: mime, videoBitsPerSecond: 2_500_000 });
+    const r = new MediaRecorder(stream.current, { mimeType: mime, videoBitsPerSecond: 420_000, audioBitsPerSecond: 64_000 });
     r.ondataavailable = (e) => e.data.size && chunks.current.push(e.data);
     r.onstop = () => {
       const blob = new Blob(chunks.current, { type: mime.split(";")[0] });

@@ -12,18 +12,6 @@ export const ObservationSchema = z.object({
   zones: z.array(z.enum(ZONES)),
   visibility: z.enum(["clear", "partial", "out_of_view"]).describe("How much of the hands and contact point the camera shows"),
   note: z.string().max(240).describe("One short sentence on what is visible"),
-  // Display-only location hints. They never affect marks, and a malformed value is dropped rather than failing the report.
-  frame: mmss.optional().catch(undefined)
-    .describe("MM:SS of one representative frame during the contact, for 'region'"),
-  region: z.array(z.number()).optional().catch(undefined)
-    .describe("At 'frame': box around the part of the patient being examined (front of chest, back, neck or hands) as [ymin, xmin, ymax, xmax], normalised 0-1000"),
-  contacts: z.array(z.object({
-    time: mmss.describe("MM:SS of this contact"),
-    point: z.array(z.number()).describe("[y, x] normalised 0-1000: where the fingers, hand or stethoscope touch the patient"),
-    side: z.enum(["left", "right", "midline"]).describe("The PATIENT's side"),
-    zone: z.enum([...ZONES, "none"]),
-  })).optional().catch(undefined)
-    .describe("Each separate point of contact you can see, in time order, at most 12"),
 });
 export type Observation = z.infer<typeof ObservationSchema>;
 

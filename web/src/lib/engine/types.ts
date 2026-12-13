@@ -1,15 +1,7 @@
 import type { Observation } from "@/lib/ai/schema";
 import type { CommunicationItem, Manoeuvre, Zone } from "@/lib/station/respiratory";
 
-/** Approximate location hints from the model, normalised 0-1 of the video frame. Display only: never used for marks. */
-export interface LedgerSpatial {
-  frameSec?: number;
-  /** [top, left, bottom, right], 0-1 */
-  region?: [number, number, number, number];
-  contacts?: { sec: number; y: number; x: number; side: "left" | "right" | "midline"; zone: Zone | "none" }[];
-}
-
-export interface LedgerObservation extends Omit<Observation, "frame" | "region" | "contacts">, LedgerSpatial {
+export interface LedgerObservation extends Observation {
   id: string; // O-01
   startSec: number;
   endSec: number;

@@ -1,7 +1,7 @@
 // Builds the evidence ledger from validated model output. Pure and deterministic.
 import { toSeconds, type Observation, type Survey } from "@/lib/ai/schema";
 import type { Manoeuvre } from "@/lib/station/respiratory";
-import type { Ledger, LedgerObservation, LedgerSpatial, LedgerSpeech } from "./types";
+import type { Ledger, LedgerObservation, LedgerSpeech } from "./types";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -21,8 +21,7 @@ export function buildLedger(
       let a = clamp(toSeconds(o.start));
       let b = clamp(toSeconds(o.end));
       if (b < a) [a, b] = [b, a];
-      const { frame, region, contacts, ...rest } = o;
-      return { ...rest, ...spatial({ frame, region, contacts }, a, b, durationSec), startSec: a, endSec: b, source, id: "" };
+      return { ...o, startSec: a, endSec: b, source, id: "" };
     })
     .sort((x, y) => x.startSec - y.startSec || x.manoeuvre.localeCompare(y.manoeuvre))
     .map((o, i) => ({ ...o, id: `O-${pad(i + 1)}` }));
@@ -78,36 +77,3 @@ export function verificationTargets(survey: Survey, durationSec: number): { mano
   return targets.slice(0, 6);
 }
 
-const unit = (n: unknown) => (typeof n === "number" && Number.isFinite(n) && n >= 0 && n <= 1000 ? n / 1000 : null);
-
-/** Keeps only well-formed location hints inside the observation's time window (with a little slack). */
-export function spatial(
-  o: Pick<Observation, "frame" | "region" | "contacts">,
-  startSec: number,
-  endSec: number,
-  durationSec?: number,
-): LedgerSpatial {
-  const out: LedgerSpatial = {};
-  const inWindow = (t: number) => t >= startSec - 3 && t <= endSec + 3 && (!durationSec || t <= durationSec);
-  if (o.frame) {
-    const t = toSeconds(o.frame);
-    out.frameSec = inWindow(t) ? t : (startSec + endSec) / 2;
-  }
-  if (Array.isArray(o.region) && o.region.length === 4) {
-    const [t, l, b, r] = o.region.map(unit);
-    if (t !== null && l !== null && b !== null && r !== null && b - t > 0.03 && r - l > 0.03) out.region = [t, l, b, r];
-  }
-  if (Array.isArray(o.contacts)) {
-    const list = o.contacts
-      .map((c) => {
-        const [y, x] = Array.isArray(c.point) && c.point.length === 2 ? c.point.map(unit) : [null, null];
-        const sec = toSeconds(c.time);
-        return y === null || x === null || !inWindow(sec) ? null : { sec, y, x, side: c.side, zone: c.zone };
-      })
-      .filter((c): c is NonNullable<typeof c> => c !== null)
-      .sort((p, q) => p.sec - q.sec)
-      .slice(0, 12);
-    if (list.length) out.contacts = list;
-  }
-  return out;
-}

@@ -7,25 +7,7 @@
     "sides": "not_applicable",
     "zones": [],
     "visibility": "clear",
-    "note": "Two fingers resting in the suprasternal notch.",
-    "frame": "01:55",
-    "region": [
-      180,
-      450,
-      260,
-      550
-    ],
-    "contacts": [
-      {
-        "time": "01:53",
-        "point": [
-          235,
-          500
-        ],
-        "side": "midline",
-        "zone": "none"
-      }
-    ]
+    "note": "Two fingers resting in the suprasternal notch."
   },
   "chest_expansion_back": {
     "manoeuvre": "chest_expansion_back",

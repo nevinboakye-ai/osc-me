@@ -25,7 +25,7 @@ export async function POST(req: Request) {
   const b = parsed.data;
   const mime = b.mime.split(";")[0].trim().toLowerCase();
   if (!MIME.includes(mime)) return fail("Please use an MP4, MOV or WebM video.");
-  if (b.size > config.maxUploadBytes) return fail("That file is over 1 GB. Try recording at 1080p or lower.");
+  if (b.size > config.maxUploadBytes()) return fail(`That file is over ${Math.round(config.maxUploadBytes() / 1024 / 1024)} MB. Please try again: large videos are compressed before upload.`);
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
   const count = (await store().listAttempts(user.id)).length;

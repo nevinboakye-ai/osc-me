@@ -14,13 +14,6 @@ export const viewOf = (m: Manoeuvre): "front" | "back" | null =>
 export function cellsFromObservation(o: LedgerObservation, upToSec = Infinity): Set<Cell> {
   const out = new Set<Cell>();
   if (!o.seen || o.visibility === "out_of_view") return out;
-  if (o.contacts?.length) {
-    for (const c of o.contacts) {
-      if (c.sec > upToSec || c.zone === "none" || c.side === "midline") continue;
-      out.add(`${c.side}:${c.zone}`);
-    }
-    return out;
-  }
   if (upToSec < o.startSec) return out;
   const sides: Side[] = o.sides === "both" ? ["left", "right"] : o.sides === "left" || o.sides === "right" ? [o.sides] : [];
   for (const s of sides) for (const z of o.zones) out.add(`${s}:${z}`);

@@ -2,14 +2,11 @@
 
 import { Fragment, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Eye, EyeOff, Keyboard, Maximize2, Minimize2, Pause, Play, Repeat, SkipBack, SkipForward, Volume2, VolumeX, VideoOff } from "lucide-react";
+import { Keyboard, Maximize2, Minimize2, Pause, Play, Repeat, SkipBack, SkipForward, Volume2, VolumeX, VideoOff } from "lucide-react";
 import { fmt } from "@/lib/ai/schema";
 import { COMMUNICATION_LABEL, MANOEUVRE_LABEL } from "@/lib/station/respiratory";
 import { cx } from "@/components/ui";
 import { STATUS, TONE_COLOUR, type ReportData } from "./model";
-import { BodyMap } from "./BodyMap";
-import { coverageOf, criterionFor, viewOf, type Cell } from "./coverage";
-import { VisionOverlay, activeSpatial } from "./VisionOverlay";
 
 export interface PlayerHandle {
   seek(sec: number): void;
@@ -24,8 +21,6 @@ export function EvidencePlayer({ data, selectedId, onSelect, ref }: { data: Repo
   const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [videoDuration, setVideoDuration] = useState<number | null>(null);
-  const [rect, setRect] = useState({ x: 0, y: 0, w: 0, h: 0 });
-  const [overlay, setOverlay] = useState(true);
   const [speed, setSpeed] = useState(1);
   const [loop, setLoop] = useState(false);
   const [muted, setMuted] = useState(false);
@@ -34,18 +29,10 @@ export function EvidencePlayer({ data, selectedId, onSelect, ref }: { data: Repo
 
   const { result, ledger } = data;
   const segs = useMemo(() => result.criteria.filter((c) => c.kind === "physical" && c.startSec !== undefined).sort((a, b) => (a.startSec ?? 0) - (b.startSec ?? 0)), [result]);
-  const hasSpatial = ledger.observations.some((o) => o.region || o.contacts?.length);
   const lastEvent = Math.max(0, ...ledger.observations.map((o) => o.endSec), ...ledger.speech.map((s) => s.timeSec));
   const total = Math.max(videoDuration ?? data.durationSec ?? 0, lastEvent + 15, 60);
   const sel = result.criteria.find((c) => c.id === selectedId);
 
-  useEffect(() => {
-    const saved = localStorage.getItem("oscme:overlay");
-    // Restoring a saved preference after hydration; reading it during render would mismatch the server HTML.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (saved !== null) setOverlay(saved === "1");
-  }, []);
-  useEffect(() => { localStorage.setItem("oscme:overlay", overlay ? "1" : "0"); }, [overlay]);
 
   const seekTo = useCallback((sec: number, play = false) => {
     const s = Math.max(0, Math.min(sec, total));
@@ -59,33 +46,22 @@ export function EvidencePlayer({ data, selectedId, onSelect, ref }: { data: Repo
 
   useImperativeHandle(ref, () => ({ seek: (sec: number) => seekTo(Math.max(0, sec - 1), true) }), [seekTo]);
 
-  // Track the video element and where the picture sits inside it, for the overlay.
   useEffect(() => {
     const v = video.current;
     if (!v) return;
-    const measure = () => {
-      const bw = v.clientWidth, bh = v.clientHeight;
-      const vw = v.videoWidth || 16, vh = v.videoHeight || 9;
-      const scale = Math.min(bw / vw, bh / vh);
-      const w = vw * scale, h = vh * scale;
-      setRect({ x: (bw - w) / 2, y: (bh - h) / 2, w, h });
-    };
     const onTime = () => setTime(v.currentTime);
     const onPlay = () => setPlaying(true);
     const onPause = () => setPlaying(false);
-    const onMeta = () => { if (Number.isFinite(v.duration)) setVideoDuration(v.duration); measure(); };
-    const ro = new ResizeObserver(measure);
-    ro.observe(v);
+    const onMeta = () => { if (Number.isFinite(v.duration)) setVideoDuration(v.duration); };
     v.addEventListener("timeupdate", onTime);
     v.addEventListener("play", onPlay);
     v.addEventListener("pause", onPause);
     v.addEventListener("loadedmetadata", onMeta);
-    // Smooth overlay animation while playing: timeupdate alone fires only ~4 times a second.
+    // Smooth playhead while playing: timeupdate alone fires only ~4 times a second.
     let raf = 0;
     const tick = () => { if (!v.paused) setTime(v.currentTime); raf = requestAnimationFrame(tick); };
     raf = requestAnimationFrame(tick);
     return () => {
-      ro.disconnect();
       cancelAnimationFrame(raf);
       v.removeEventListener("timeupdate", onTime);
       v.removeEventListener("play", onPlay);
@@ -134,7 +110,6 @@ export function EvidencePlayer({ data, selectedId, onSelect, ref }: { data: Repo
     else if (k === "arrowright") { e.preventDefault(); seekTo(time + 5); }
     else if (k === "]" || k === "n") step(1);
     else if (k === "[" || k === "p") step(-1);
-    else if (k === "o") setOverlay((o) => !o);
     else if (k === "l") setLoop((l) => !l);
     else if (k === "m") setMuted((m) => !m);
     else if (k === "f") fullscreen();
@@ -145,18 +120,6 @@ export function EvidencePlayer({ data, selectedId, onSelect, ref }: { data: Repo
     else shell.current?.requestFullscreen?.().catch(() => undefined);
   };
 
-  // Mini body map for the zone step happening now.
-  const hud = useMemo(() => {
-    const o = activeSpatial(ledger.observations, time).find((x) => viewOf(x.manoeuvre) && criterionFor(x.manoeuvre)?.coverage === "sides_zones")
-      ?? ledger.observations.find((x) => x.seen && viewOf(x.manoeuvre) && criterionFor(x.manoeuvre)?.coverage === "sides_zones" && time >= x.startSec - 0.5 && time <= x.endSec + 1);
-    if (!o) return null;
-    const crit = criterionFor(o.manoeuvre)!;
-    const r = result.criteria.find((c) => c.id === crit.id);
-    if (!r) return null;
-    const covered = coverageOf(r, ledger, time);
-    const latest = o.contacts?.filter((c) => c.sec <= time && c.zone !== "none" && c.side !== "midline").at(-1);
-    return { title: crit.title, view: viewOf(o.manoeuvre)!, covered, ended: time > o.endSec, pulse: latest && time - latest.sec < 3 ? (`${latest.side}:${latest.zone}` as Cell) : null, count: covered.size };
-  }, [ledger, result, time]);
 
   const announcements = ledger.speech.filter((s) => s.kind === "announcement");
   const heard = ledger.speech.filter((s) => s.kind === "communication" && s.heard);
@@ -169,11 +132,6 @@ export function EvidencePlayer({ data, selectedId, onSelect, ref }: { data: Repo
         {data.videoUrl ? (
           <>
             <video ref={video} src={data.videoUrl} className="h-full w-full cursor-pointer object-contain" playsInline preload="metadata" onClick={toggle} />
-            {overlay && (
-              <div className="pointer-events-none absolute" style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }}>
-                <VisionOverlay w={rect.w} h={rect.h} t={time} observations={ledger.observations} criteria={result.criteria} />
-              </div>
-            )}
             {!playing && time < 0.5 && (
               <button onClick={toggle} className="absolute inset-0 grid place-items-center bg-black/25 transition hover:bg-black/15" aria-label="Play">
                 <span className="grid h-16 w-16 place-items-center rounded-full bg-white/90 text-ink-950 shadow-lift backdrop-blur"><Play className="ml-1 h-7 w-7" /></span>
@@ -207,29 +165,13 @@ export function EvidencePlayer({ data, selectedId, onSelect, ref }: { data: Repo
           </AnimatePresence>
         </div>
 
-        {/* Live zone map */}
-        <AnimatePresence>
-          {overlay && hud && (
-            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.25 }}
-              className="pointer-events-none absolute bottom-3 right-3 hidden w-[132px] rounded-2xl bg-black/60 p-2.5 text-white backdrop-blur-md sm:block">
-              <p className="truncate text-[11px] font-medium text-white/80">{hud.title}</p>
-              <BodyMap view={hud.view} covered={hud.covered} required={hud.ended} dark pulse={hud.pulse} className="mt-1 w-full" />
-              <p className="text-center text-[11px] tnum text-white/70"><span className="font-semibold text-white">{hud.count}</span> of 6 zones</p>
-            </motion.div>
-          )}
-        </AnimatePresence>
 
-        {overlay && hasSpatial && (
-          <p className="pointer-events-none absolute bottom-3 left-3 hidden rounded-full bg-black/50 px-2.5 py-1 text-[11px] text-white/70 backdrop-blur sm:block">
-            Positions are approximate and don&apos;t affect marks
-          </p>
-        )}
 
         <AnimatePresence>
           {keys && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 grid place-items-center bg-black/70 backdrop-blur-sm" onClick={() => setKeys(false)}>
               <div className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-2 rounded-2xl bg-ink-900/90 p-5 text-[13px] text-white/80 ring-1 ring-white/10">
-                {[["Space", "Play or pause"], ["← →", "Back or forward 5 s"], ["[  ]", "Previous or next step"], ["O", "Vision overlay on or off"], ["L", "Loop this step"], ["M", "Mute"], ["F", "Full screen"]].map(([k, d]) => (
+                {[["Space", "Play or pause"], ["← →", "Back or forward 5 s"], ["[  ]", "Previous or next step"], ["L", "Loop this step"], ["M", "Mute"], ["F", "Full screen"]].map(([k, d]) => (
                   <Fragment key={k}><kbd className="rounded-md bg-white/10 px-2 py-0.5 text-center font-mono text-[12px] text-white">{k}</kbd><span>{d}</span></Fragment>
                 ))}
               </div>
@@ -253,7 +195,6 @@ export function EvidencePlayer({ data, selectedId, onSelect, ref }: { data: Repo
             <span className="ml-auto flex items-center gap-1">
               <button onClick={() => setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length])} className="h-7 rounded-full px-2 font-medium text-white/70 hover:bg-white/10 hover:text-white" aria-label={`Playback speed ${speed}x`}>{speed}×</button>
               <Ctl label={loop ? "Stop looping this step" : "Loop this step"} onClick={() => setLoop(!loop)} on={loop}><Repeat className="h-3.5 w-3.5" /></Ctl>
-              <Ctl label={overlay ? "Hide vision overlay" : "Show vision overlay"} onClick={() => setOverlay(!overlay)} on={overlay}>{overlay ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}</Ctl>
               <Ctl label={muted ? "Unmute" : "Mute"} onClick={() => setMuted(!muted)}>{muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}</Ctl>
               <span className="hidden sm:contents"><Ctl label="Keyboard shortcuts" onClick={() => setKeys(!keys)}><Keyboard className="h-3.5 w-3.5" /></Ctl></span>
               <Ctl label={fs ? "Exit full screen" : "Full screen"} onClick={fullscreen}>{fs ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}</Ctl>
