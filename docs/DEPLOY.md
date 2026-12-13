@@ -27,6 +27,8 @@ Nothing here costs money on the free plans. Never paste keys into chat or into c
      | `OSCME_INVITE_CODE` | a code you choose; people need it to sign up |
 4. **Deploy**. You get a link like `osc-me.vercel.app`.
 
+If you deployed before setting these: fix them in Settings, then push any commit to `prototype`. Vercel then builds that branch fresh. "Redeploy" on the old deployment reuses the old branch, and Vercel shows "No deployments found" for a branch it has never built.
+
 ## 3. Check it works
 1. Open the link, **Get started**, create a student account with your invite code.
 2. Record or upload a short practice video (someone who has agreed to be filmed), and mark it.
