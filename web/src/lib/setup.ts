@@ -14,6 +14,10 @@ export function setupProblem(e: unknown): string | null {
     return "Site setup problem: Supabase is using a public key. SUPABASE_SERVICE_ROLE_KEY must be the service_role or secret key.";
   if (/fetch failed|ENOTFOUND|getaddrinfo|Invalid URL|Invalid supabaseUrl/i.test(m))
     return "Site setup problem: the website can't reach Supabase. Check SUPABASE_URL is the https://….supabase.co Project URL.";
+  if (/permission denied/i.test(m))
+    return "Site setup problem: the database blocked the website. Run 0002_grants.sql in the Supabase SQL Editor.";
+  if (/Invalid schema|PGRST106|schema must be one of/i.test(m))
+    return "Site setup problem: Supabase's Data API isn't exposing the public schema. Add 'public' under Project Settings > Data API > Exposed schemas.";
   if (m.startsWith("Database error:")) return "Site setup problem: the database refused the request. Check 0001_init.sql was run in this Supabase project.";
   return null;
 }
