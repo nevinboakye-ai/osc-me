@@ -1,33 +1,388 @@
 {
   "observations": [
-    {"manoeuvre":"positioning","seen":true,"start":"00:20","end":"00:28","sides":"not_applicable","zones":[],"visibility":"clear","note":"Patient sitting back at about 45 degrees in a vest."},
-    {"manoeuvre":"asterixis","seen":true,"start":"00:41","end":"00:57","sides":"not_applicable","zones":[],"visibility":"clear","note":"Patient's arms outstretched with wrists cocked back, held."},
-    {"manoeuvre":"tracheal_position","seen":true,"start":"01:52","end":"01:54","sides":"not_applicable","zones":[],"visibility":"partial","note":"Fingers move to the suprasternal notch."},
-    {"manoeuvre":"chest_expansion_front","seen":true,"start":"02:20","end":"02:27","sides":"both","zones":[],"visibility":"clear","note":"Both hands on the lower front ribs, thumbs meeting, patient breathes in."},
-    {"manoeuvre":"percussion_front","seen":true,"start":"02:43","end":"03:25","sides":"both","zones":["upper","middle"],"visibility":"clear","note":"Percusses both sides of the front of the chest, upper and middle zones."},
-    {"manoeuvre":"auscultation_front","seen":true,"start":"03:40","end":"04:31","sides":"both","zones":["upper","middle","lower"],"visibility":"clear","note":"Stethoscope placed on both sides in upper, middle and lower zones."},
-    {"manoeuvre":"percussion_back","seen":true,"start":"05:20","end":"05:41","sides":"unclear","zones":[],"visibility":"out_of_view","note":"Examiner's hands are behind the patient, out of shot; tapping is audible."},
-    {"manoeuvre":"auscultation_back","seen":true,"start":"05:48","end":"06:40","sides":"both","zones":["upper","middle","lower"],"visibility":"clear","note":"Stethoscope placed on both sides of the back in all three zones."}
+    {
+      "manoeuvre": "positioning",
+      "seen": true,
+      "start": "00:20",
+      "end": "00:28",
+      "sides": "not_applicable",
+      "zones": [],
+      "visibility": "clear",
+      "note": "Patient sitting back at about 45 degrees in a vest.",
+      "frame": "00:24",
+      "region": [
+        180,
+        360,
+        900,
+        640
+      ]
+    },
+    {
+      "manoeuvre": "asterixis",
+      "seen": true,
+      "start": "00:41",
+      "end": "00:57",
+      "sides": "not_applicable",
+      "zones": [],
+      "visibility": "clear",
+      "note": "Patient's arms outstretched with wrists cocked back, held.",
+      "frame": "00:48",
+      "region": [
+        330,
+        180,
+        470,
+        820
+      ]
+    },
+    {
+      "manoeuvre": "tracheal_position",
+      "seen": true,
+      "start": "01:52",
+      "end": "01:54",
+      "sides": "not_applicable",
+      "zones": [],
+      "visibility": "partial",
+      "note": "Fingers move to the suprasternal notch."
+    },
+    {
+      "manoeuvre": "chest_expansion_front",
+      "seen": true,
+      "start": "02:20",
+      "end": "02:27",
+      "sides": "both",
+      "zones": [],
+      "visibility": "clear",
+      "note": "Both hands on the lower front ribs, thumbs meeting, patient breathes in.",
+      "frame": "02:23",
+      "region": [
+        260,
+        400,
+        820,
+        600
+      ],
+      "contacts": [
+        {
+          "time": "02:21",
+          "point": [
+            700,
+            450
+          ],
+          "side": "right",
+          "zone": "lower"
+        },
+        {
+          "time": "02:21",
+          "point": [
+            700,
+            550
+          ],
+          "side": "left",
+          "zone": "lower"
+        }
+      ]
+    },
+    {
+      "manoeuvre": "percussion_front",
+      "seen": true,
+      "start": "02:43",
+      "end": "03:25",
+      "sides": "both",
+      "zones": [
+        "upper",
+        "middle"
+      ],
+      "visibility": "clear",
+      "note": "Percusses both sides of the front of the chest, upper and middle zones.",
+      "frame": "03:00",
+      "region": [
+        260,
+        400,
+        820,
+        600
+      ],
+      "contacts": [
+        {
+          "time": "02:43",
+          "point": [
+            353,
+            460
+          ],
+          "side": "right",
+          "zone": "upper"
+        },
+        {
+          "time": "02:49",
+          "point": [
+            353,
+            540
+          ],
+          "side": "left",
+          "zone": "upper"
+        },
+        {
+          "time": "02:55",
+          "point": [
+            540,
+            460
+          ],
+          "side": "right",
+          "zone": "middle"
+        },
+        {
+          "time": "03:01",
+          "point": [
+            540,
+            540
+          ],
+          "side": "left",
+          "zone": "middle"
+        }
+      ]
+    },
+    {
+      "manoeuvre": "auscultation_front",
+      "seen": true,
+      "start": "03:40",
+      "end": "04:31",
+      "sides": "both",
+      "zones": [
+        "upper",
+        "middle",
+        "lower"
+      ],
+      "visibility": "clear",
+      "note": "Stethoscope placed on both sides in upper, middle and lower zones.",
+      "frame": "04:00",
+      "region": [
+        260,
+        400,
+        820,
+        600
+      ],
+      "contacts": [
+        {
+          "time": "03:42",
+          "point": [
+            353,
+            460
+          ],
+          "side": "right",
+          "zone": "upper"
+        },
+        {
+          "time": "03:51",
+          "point": [
+            353,
+            540
+          ],
+          "side": "left",
+          "zone": "upper"
+        },
+        {
+          "time": "04:00",
+          "point": [
+            540,
+            460
+          ],
+          "side": "right",
+          "zone": "middle"
+        },
+        {
+          "time": "04:09",
+          "point": [
+            540,
+            540
+          ],
+          "side": "left",
+          "zone": "middle"
+        },
+        {
+          "time": "04:18",
+          "point": [
+            727,
+            460
+          ],
+          "side": "right",
+          "zone": "lower"
+        },
+        {
+          "time": "04:27",
+          "point": [
+            727,
+            540
+          ],
+          "side": "left",
+          "zone": "lower"
+        }
+      ]
+    },
+    {
+      "manoeuvre": "percussion_back",
+      "seen": true,
+      "start": "05:20",
+      "end": "05:41",
+      "sides": "unclear",
+      "zones": [],
+      "visibility": "out_of_view",
+      "note": "Examiner's hands are behind the patient, out of shot; tapping is audible."
+    },
+    {
+      "manoeuvre": "auscultation_back",
+      "seen": true,
+      "start": "05:48",
+      "end": "06:40",
+      "sides": "both",
+      "zones": [
+        "upper",
+        "middle",
+        "lower"
+      ],
+      "visibility": "clear",
+      "note": "Stethoscope placed on both sides of the back in all three zones.",
+      "frame": "06:10",
+      "region": [
+        260,
+        400,
+        820,
+        600
+      ],
+      "contacts": [
+        {
+          "time": "05:50",
+          "point": [
+            353,
+            540
+          ],
+          "side": "right",
+          "zone": "upper"
+        },
+        {
+          "time": "05:59",
+          "point": [
+            353,
+            460
+          ],
+          "side": "left",
+          "zone": "upper"
+        },
+        {
+          "time": "06:08",
+          "point": [
+            540,
+            540
+          ],
+          "side": "right",
+          "zone": "middle"
+        },
+        {
+          "time": "06:17",
+          "point": [
+            540,
+            460
+          ],
+          "side": "left",
+          "zone": "middle"
+        },
+        {
+          "time": "06:26",
+          "point": [
+            727,
+            540
+          ],
+          "side": "right",
+          "zone": "lower"
+        },
+        {
+          "time": "06:35",
+          "point": [
+            727,
+            460
+          ],
+          "side": "left",
+          "zone": "lower"
+        }
+      ]
+    }
   ],
   "announcements": [
-    {"manoeuvre":"asterixis","time":"00:38"},
-    {"manoeuvre":"tracheal_position","time":"01:48"},
-    {"manoeuvre":"chest_expansion_front","time":"02:16"},
-    {"manoeuvre":"percussion_front","time":"02:40"},
-    {"manoeuvre":"auscultation_front","time":"03:36"},
-    {"manoeuvre":"chest_expansion_back","time":"05:12"},
-    {"manoeuvre":"percussion_back","time":"05:17"},
-    {"manoeuvre":"auscultation_back","time":"05:45"}
+    {
+      "manoeuvre": "asterixis",
+      "time": "00:38"
+    },
+    {
+      "manoeuvre": "tracheal_position",
+      "time": "01:48"
+    },
+    {
+      "manoeuvre": "chest_expansion_front",
+      "time": "02:16"
+    },
+    {
+      "manoeuvre": "percussion_front",
+      "time": "02:40"
+    },
+    {
+      "manoeuvre": "auscultation_front",
+      "time": "03:36"
+    },
+    {
+      "manoeuvre": "chest_expansion_back",
+      "time": "05:12"
+    },
+    {
+      "manoeuvre": "percussion_back",
+      "time": "05:17"
+    },
+    {
+      "manoeuvre": "auscultation_back",
+      "time": "05:45"
+    }
   ],
   "communication": [
-    {"item":"introduces_self","heard":true,"time":"00:04"},
-    {"item":"confirms_identity","heard":true,"time":"00:07"},
-    {"item":"explains_exam","heard":true,"time":"00:12"},
-    {"item":"gains_consent","heard":true,"time":"00:15"},
-    {"item":"asks_pain","heard":false,"time":"00:00"},
-    {"item":"thanks_patient","heard":true,"time":"07:58"},
-    {"item":"offers_help_dressing","heard":false,"time":"00:00"},
-    {"item":"summarises_findings","heard":true,"time":"08:05"},
-    {"item":"suggests_investigations","heard":false,"time":"00:00"}
+    {
+      "item": "introduces_self",
+      "heard": true,
+      "time": "00:04"
+    },
+    {
+      "item": "confirms_identity",
+      "heard": true,
+      "time": "00:07"
+    },
+    {
+      "item": "explains_exam",
+      "heard": true,
+      "time": "00:12"
+    },
+    {
+      "item": "gains_consent",
+      "heard": true,
+      "time": "00:15"
+    },
+    {
+      "item": "asks_pain",
+      "heard": false,
+      "time": "00:00"
+    },
+    {
+      "item": "thanks_patient",
+      "heard": true,
+      "time": "07:58"
+    },
+    {
+      "item": "offers_help_dressing",
+      "heard": false,
+      "time": "00:00"
+    },
+    {
+      "item": "summarises_findings",
+      "heard": true,
+      "time": "08:05"
+    },
+    {
+      "item": "suggests_investigations",
+      "heard": false,
+      "time": "00:00"
+    }
   ]
 }

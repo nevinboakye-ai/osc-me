@@ -1,4 +1,5 @@
-import type { ReportData } from "@/components/report/model";
+import type { PreviousAttempt, ReportData } from "@/components/report/model";
+import { effective } from "@/components/report/model";
 import { totals } from "@/components/report/model";
 import type { Attempt } from "@/lib/store/types";
 
@@ -36,7 +37,20 @@ export function when(iso: string) {
 }
 
 
-export function reportData(a: Attempt, studentName?: string): ReportData {
+/** The latest completed attempt by the same student before this one. */
+export function previousOf(a: Attempt, all: Attempt[]): PreviousAttempt | undefined {
+  const p = all
+    .filter((x) => x.userId === a.userId && x.id !== a.id && x.status === "complete" && x.result && x.createdAt < a.createdAt)
+    .sort((x, y) => y.createdAt.localeCompare(x.createdAt))[0];
+  if (!p?.result) return undefined;
+  const t = totals(p.result, p.review);
+  return {
+    id: p.id, createdAt: p.createdAt, physical: t.physical, assessable: p.result.totals.physical.assessableMax, communication: t.communication,
+    criteria: Object.fromEntries(p.result.criteria.map((c) => [c.id, effective(c, p.review).awarded])),
+  };
+}
+
+export function reportData(a: Attempt, studentName?: string, previous?: PreviousAttempt): ReportData {
   const videoGone = !a.video || a.video.deleted;
   return {
     id: a.id, title: a.title, createdAt: a.createdAt, studentName,
@@ -48,5 +62,6 @@ export function reportData(a: Attempt, studentName?: string): ReportData {
       model: a.analysis?.model ?? "unknown", promptVersion: a.analysis?.promptVersion ?? "",
       costUsd: a.analysis?.costUsd ?? 0, calls: a.analysis?.calls.length ?? 0,
     },
+    previous,
   };
 }

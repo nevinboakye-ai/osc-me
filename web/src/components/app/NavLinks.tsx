@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FileText, LayoutGrid, ListVideo, PlusCircle, Users } from "lucide-react";
+import { BookOpen, FileText, LayoutGrid, ListVideo, PlusCircle, Users } from "lucide-react";
 import { cx } from "@/components/ui";
 
-const ICONS = { grid: LayoutGrid, plus: PlusCircle, list: ListVideo, file: FileText, users: Users };
+const ICONS = { grid: LayoutGrid, plus: PlusCircle, list: ListVideo, file: FileText, users: Users, book: BookOpen };
 export interface NavItem { href: string; label: string; icon: keyof typeof ICONS; exact?: boolean }
 
 export function NavLinks({ items, className }: { items: NavItem[]; className?: string }) {

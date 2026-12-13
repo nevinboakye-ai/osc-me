@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { ArrowRight, Camera, Mic, Sparkles, Timer } from "lucide-react";
+import { ArrowRight, BookOpen, Camera, Mic, Sparkles, Timer } from "lucide-react";
+import { InfoPopover } from "@/components/report/InfoPopover";
+import { CriterionGuide } from "@/components/report/CriterionGuide";
 import { requireUser } from "@/lib/auth";
 import { config } from "@/lib/config";
 import { CRITERIA } from "@/lib/station/respiratory";
@@ -102,9 +104,10 @@ export default async function Dashboard() {
               {topGaps.length ? (
                 <ul className="space-y-3">
                   {topGaps.map(([id, n]) => (
-                    <li key={id} className="flex items-center justify-between gap-3 text-[14.5px]">
+                    <li key={id} className="flex items-center gap-2 text-[14.5px]">
                       <span className="font-medium">{CRITERIA.find((c) => c.id === id)?.title}</span>
-                      <span className="text-ink-500 tnum">missed in {n} of {done.length}</span>
+                      <InfoPopover label={`How to earn the marks for ${CRITERIA.find((c) => c.id === id)?.title.toLowerCase()}`} className="-my-1 h-7 w-7"><CriterionGuide id={id} compact /></InfoPopover>
+                      <span className="ml-auto text-ink-500 tnum">missed in {n} of {done.length}</span>
                     </li>
                   ))}
                 </ul>
@@ -113,6 +116,14 @@ export default async function Dashboard() {
               )}
             </Card>
           </div>
+          <Link href="/app/guide" className="group flex items-center gap-4 rounded-2xl bg-ink-950 p-5 text-white shadow-lift transition hover:bg-ink-900">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-brand-500/20 text-brand-300"><BookOpen className="h-5 w-5" /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[15px] font-semibold">Station guide</span>
+              <span className="block text-[13.5px] text-white/60">Technique, what to say and camera tips for every mark</span>
+            </span>
+            <ArrowRight className="h-4 w-4 text-white/50 transition group-hover:translate-x-0.5 group-hover:text-white" />
+          </Link>
           <div>
             <h2 className="mb-3 text-[18px] font-semibold">Filming tips</h2>
             <Card className="space-y-4 p-5 text-[14px]">

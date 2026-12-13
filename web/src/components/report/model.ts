@@ -13,6 +13,17 @@ export interface ReportData {
   ledger: Ledger;
   review?: Review;
   meta: { model: string; promptVersion: string; costUsd: number; calls: number; sample?: boolean };
+  /** The same student's previous completed attempt, for progress. */
+  previous?: PreviousAttempt;
+}
+
+export interface PreviousAttempt {
+  id: string;
+  createdAt: string;
+  physical: number;
+  assessable: number;
+  communication: number;
+  criteria: Record<string, number>;
 }
 
 export type Tone = "seen" | "partial" | "said" | "hidden" | "neutral";

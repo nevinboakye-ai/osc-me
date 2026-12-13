@@ -2,13 +2,17 @@
 
 import { useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
-import { AlertTriangle, Camera, CheckCircle2, ChevronDown, Info, MessageSquareQuote, ShieldCheck, Sparkles, UserRoundCheck } from "lucide-react";
+import { AlertTriangle, ArrowDownRight, ArrowRight, ArrowUpRight, Camera, CheckCircle2, ChevronDown, Info, MessageSquareQuote, ShieldCheck, Sparkles, UserRoundCheck } from "lucide-react";
 import { fmt } from "@/lib/ai/schema";
 import type { CriterionResult } from "@/lib/engine/types";
 import { CRITERIA, MANOEUVRE_LABEL, COMMUNICATION_LABEL, type PhysicalCriterion } from "@/lib/station/respiratory";
 import { cx, EvidenceTag, Pill } from "@/components/ui";
 import { effective, STATUS, TONE_COLOUR, totals, type ReportData } from "./model";
 import { EvidencePlayer, type PlayerHandle } from "./EvidencePlayer";
+import { InfoPopover } from "./InfoPopover";
+import { CriterionGuide, bodyTargetOf } from "./CriterionGuide";
+import { BodyMap } from "./BodyMap";
+import { coverageOf } from "./coverage";
 
 const GROUPS: { key: string; title: string; ids: string[] }[] = [
   { key: "comm-open", title: "Opening", ids: ["intro", "pain_check"] },
@@ -66,6 +70,7 @@ export function Report({ data, reviewSlot }: { data: ReportData; reviewSlot?: Re
               <p className="mt-2 text-[13.5px] text-white/60">
                 marks from steps the camera could see{assessable < physMax ? ` · ${physMax - assessable} out of view` : ""}
               </p>
+              {data.previous && <Delta now={t.physical} before={data.previous.physical} dark />}
             </div>
           </div>
         </div>
@@ -75,6 +80,7 @@ export function Report({ data, reviewSlot }: { data: ReportData; reviewSlot?: Re
             {t.communication}<span className="text-ink-300">/{result.totals.communication.max}</span>
           </p>
           <p className="mt-2 text-[13.5px] text-ink-500">marked from what you said</p>
+          {data.previous && <Delta now={t.communication} before={data.previous.communication} />}
           <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-mist">
             <div className="h-full rounded-full bg-brand-500" style={{ width: `${(t.communication / result.totals.communication.max) * 100}%` }} />
           </div>
@@ -109,6 +115,8 @@ export function Report({ data, reviewSlot }: { data: ReportData; reviewSlot?: Re
         </div>
       )}
 
+      <Priorities data={data} onPick={(c) => select(c)} />
+
       {/* Player + criteria */}
       <section className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <div className="lg:sticky lg:top-6 space-y-4">
@@ -127,10 +135,10 @@ export function Report({ data, reviewSlot }: { data: ReportData; reviewSlot?: Re
                   const e = effective(c, review);
                   const active = selected === id;
                   return (
-                    <li key={id}>
+                    <li key={id} className={cx("flex items-center pr-2 transition", active ? "bg-brand-50/70" : "hover:bg-mist/70")}>
                       <button
                         onClick={() => select(c)}
-                        className={cx("group flex w-full items-center gap-3 px-4 py-3.5 text-left transition", active ? "bg-brand-50/70" : "hover:bg-mist/70")}
+                        className="group flex min-w-0 flex-1 items-center gap-3 py-3.5 pl-4 pr-2 text-left"
                         aria-pressed={active}
                       >
                         <StatusDot tone={s.tone} />
@@ -145,9 +153,12 @@ export function Report({ data, reviewSlot }: { data: ReportData; reviewSlot?: Re
                           <span className={cx("block text-[15px] font-semibold tnum", e.overridden && "text-brand-700")}>
                             {e.awarded}<span className="text-ink-300">/{c.max}</span>
                           </span>
-                          {e.overridden && <span className="block text-[11.5px] text-brand-600">tutor</span>}
+                          {e.overridden ? <span className="block text-[11.5px] text-brand-600">tutor</span> : data.previous && <RowDelta now={e.awarded} before={data.previous.criteria[id]} />}
                         </span>
                       </button>
+                      <InfoPopover label={`How to earn the marks for ${c.title.toLowerCase()}`}>
+                        <CriterionGuide id={id} result={c} ledger={ledger} compact />
+                      </InfoPopover>
                     </li>
                   );
                 })}
@@ -156,6 +167,8 @@ export function Report({ data, reviewSlot }: { data: ReportData; reviewSlot?: Re
           ))}
         </div>
       </section>
+
+      <Coverage data={data} onPick={(id) => select(byId[id])} />
 
       {/* Feedback */}
       <section>
@@ -244,14 +257,24 @@ function SelectedDetail({ c, data, onJump, evidenceTime }: { c: CriterionResult;
   const s = labelFor(c);
   const e = effective(c, data.review);
   const obs = data.ledger.observations.filter((o) => c.evidence.includes(o.id));
+  const body = bodyTargetOf(crit);
   return (
     <motion.div key={c.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="rounded-2xl bg-white p-5 ring-1 ring-line shadow-soft">
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="text-[17px] font-semibold tracking-[-0.01em]">{c.title}</h3>
         <Pill tone={s.tone === "neutral" ? "neutral" : s.tone}>{s.label}</Pill>
         <span className="ml-auto text-[15px] font-semibold tnum">{e.awarded}/{c.max}</span>
+        <InfoPopover label={`How to earn the marks for ${c.title.toLowerCase()}`}>
+          <CriterionGuide id={c.id} result={c} ledger={data.ledger} compact />
+        </InfoPopover>
       </div>
-      <p className="mt-2 text-[14.5px] text-ink-700">{c.detail}</p>
+      <div className="mt-2 flex items-start gap-4">
+        <p className="flex-1 text-[14.5px] text-ink-700">{c.detail}</p>
+        {body && (
+          <BodyMap view={body.view} covered={coverageOf(c, data.ledger)} required={body.zones && c.status !== "not_visible"} target={body.target}
+            targetTone={s.tone === "hidden" ? "neutral" : (s.tone as "seen")} className="h-[96px] w-auto shrink-0" />
+        )}
+      </div>
       {e.overridden && <p className="mt-2 rounded-lg bg-brand-50 px-3 py-2 text-[13.5px] text-brand-900">Tutor set this to {e.awarded}/{c.max}: {e.reason}</p>}
       {obs.length > 0 && (
         <ul className="mt-3 space-y-2">
@@ -317,6 +340,111 @@ function Ledger({ data, onJump }: { data: ReportData; onJump: (s?: number) => vo
           </table>
         </div>
       )}
+    </section>
+  );
+}
+
+function Delta({ now, before, dark }: { now: number; before: number; dark?: boolean }) {
+  const d = now - before;
+  const Icon = d > 0 ? ArrowUpRight : d < 0 ? ArrowDownRight : ArrowRight;
+  return (
+    <p className={cx("mt-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-medium tnum",
+      d > 0 ? (dark ? "bg-seen/25 text-[#7ee0b8]" : "bg-seen-soft text-seen") : d < 0 ? (dark ? "bg-said/25 text-[#ffb3a3]" : "bg-said-soft text-said") : dark ? "bg-white/10 text-white/70" : "bg-mist text-ink-500")}>
+      <Icon className="h-3.5 w-3.5" />
+      {d === 0 ? "Same as last attempt" : `${d > 0 ? "+" : ""}${d} since last attempt`}
+    </p>
+  );
+}
+
+function RowDelta({ now, before }: { now: number; before?: number }) {
+  if (before === undefined || before === now) return null;
+  const up = now > before;
+  return <span className={cx("block text-[11.5px] font-medium tnum", up ? "text-seen" : "text-said")}>{up ? "▲" : "▼"} {Math.abs(now - before)}</span>;
+}
+
+/** The three steps worth the most marks to fix next time, biggest first. */
+function Priorities({ data, onPick }: { data: ReportData; onPick: (c: CriterionResult) => void }) {
+  const items = data.result.criteria
+    .map((c) => ({ c, lost: c.max - effective(c, data.review).awarded }))
+    .filter((x) => x.lost > 0)
+    .sort((a, b) => b.lost - a.lost || (a.c.kind === "physical" ? -1 : 1))
+    .slice(0, 3);
+  if (!items.length) {
+    return (
+      <div className="flex items-center gap-3 rounded-2xl bg-seen-soft p-4 text-[15px] text-seen ring-1 ring-seen/15">
+        <CheckCircle2 className="h-5 w-5" /> Full marks on everything the camera could see. Next, try it with a different volunteer.
+      </div>
+    );
+  }
+  const gain = items.reduce((a, x) => a + x.lost, 0);
+  return (
+    <section className="rounded-2xl bg-white p-5 ring-1 ring-line shadow-soft">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-[17px] font-semibold tracking-[-0.01em]">Your next three priorities</h2>
+        <p className="text-[13.5px] text-ink-500">Fixing these is worth up to <span className="font-semibold text-ink-900">+{gain} marks</span></p>
+      </div>
+      <ol className="mt-4 grid gap-3 md:grid-cols-3">
+        {items.map(({ c, lost }, i) => {
+          const f = data.result.feedback.find((x) => x.criterionId === c.id && x.tone !== "strength");
+          const s = labelFor(c);
+          return (
+            <li key={c.id} className="flex">
+              <button onClick={() => onPick(c)} className="group flex w-full flex-col rounded-xl bg-mist/70 p-4 text-left ring-1 ring-transparent transition hover:bg-white hover:ring-line hover:shadow-soft">
+                <span className="flex items-center gap-2 text-[12.5px] text-ink-500">
+                  <span className="grid h-5 w-5 place-items-center rounded-full bg-ink-900 text-[11px] font-semibold text-white">{i + 1}</span>
+                  <StatusDot tone={s.tone} /> {s.label}
+                  <span className="ml-auto font-semibold text-ink-900 tnum">+{lost}</span>
+                </span>
+                <span className="mt-2 text-[15px] font-semibold">{c.title}</span>
+                <span className="mt-1 line-clamp-3 text-[13.5px] leading-relaxed text-ink-700">{f?.text ?? c.detail}</span>
+                <span className="mt-auto pt-3 text-[13px] font-medium text-brand-700 group-hover:underline">Watch the moment <ArrowRight className="inline h-3.5 w-3.5" /></span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
+/** Front and back zone maps for percussion and auscultation. */
+function Coverage({ data, onPick }: { data: ReportData; onPick: (id: string) => void }) {
+  const maps = [
+    ["percussion_front", "auscultation_front"],
+    ["percussion_back", "auscultation_back"],
+  ];
+  return (
+    <section>
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 className="text-[22px] font-semibold tracking-[-0.02em]">Zone coverage</h2>
+          <p className="mt-1 text-[14.5px] text-ink-500">Where the camera saw you percuss and listen. Full marks need upper, middle and lower zones on both sides.</p>
+        </div>
+        <p className="flex items-center gap-3 text-[12.5px] text-ink-500">
+          <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-seen" />Seen</span>
+          <span className="inline-flex items-center gap-1.5"><span className="hatch h-2.5 w-2.5 rounded-sm text-partial" />Not seen</span>
+        </p>
+      </div>
+      <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {maps.flat().map((id) => {
+          const c = data.result.criteria.find((x) => x.id === id)!;
+          const covered = coverageOf(c, data.ledger);
+          const view = id.endsWith("back") ? "back" : "front";
+          const s = labelFor(c);
+          return (
+            <button key={id} onClick={() => onPick(id)} className="group rounded-2xl bg-white p-4 text-left ring-1 ring-line shadow-soft transition hover:ring-brand-300">
+              <div className="flex items-center gap-2">
+                <StatusDot tone={s.tone} />
+                <span className="truncate text-[14px] font-medium">{c.title}</span>
+              </div>
+              <BodyMap view={view} covered={covered} required={c.status !== "not_visible"} className={cx("mx-auto mt-2 h-[150px] w-auto", c.status === "not_visible" && "opacity-50")} />
+              <p className="mt-1 text-center text-[12.5px] text-ink-500 tnum">
+                {c.status === "not_visible" ? "Out of view" : <><span className="font-semibold text-ink-900">{covered.size}</span> of 6 zones · {effective(c, data.review).awarded}/{c.max}</>}
+              </p>
+            </button>
+          );
+        })}
+      </div>
     </section>
   );
 }

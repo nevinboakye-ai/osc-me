@@ -6,7 +6,7 @@ Nothing here costs money on the free plans. Never paste keys into chat or into c
 ## 1. Supabase (storage and database)
 1. Go to supabase.com and sign in with GitHub.
 2. **New project**. Name `osc-me`. Set a database password (save it in your password manager). Region **London (eu-west-2)**. Free plan.
-3. When it's ready, open **SQL Editor** → **New query**, paste the whole of `web/supabase/migrations/0001_init.sql`, and press **Run**. You should see "Success".
+3. When it's ready, open **SQL Editor** → **New query**, paste the whole of `web/supabase/migrations/0001_init.sql`, and press **Run**. You should see "Success". Then do the same with `web/supabase/migrations/0002_grants.sql` (newer Supabase projects need it, or sign-up fails with "the database refused the request").
 4. Open **Project Settings** → **API** (or **Data API** / **API Keys**). Keep this tab open; you need:
    - the **Project URL** (looks like `https://abcd.supabase.co`)
    - the **service_role** secret key (click Reveal). This key is powerful: it only ever goes into Vercel.

@@ -3,7 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { statusView } from "@/lib/api";
 import { store } from "@/lib/store";
-import { reportData, when } from "@/lib/views";
+import { previousOf, reportData, when } from "@/lib/views";
 import { AttemptActions } from "@/components/app/AttemptActions";
 import { Processing } from "@/components/app/Processing";
 import { Report } from "@/components/report/Report";
@@ -27,7 +27,7 @@ export default async function AttemptPage({ params }: { params: Promise<{ id: st
         {a.status !== "processing" && a.status !== "queued" && <AttemptActions id={a.id} hasVideo={Boolean(a.video && !a.video.deleted)} />}
       </div>
       {a.status === "complete" && a.result && a.ledger ? (
-        <Report data={reportData(a, user.name)} />
+        <Report data={reportData(a, user.name, previousOf(a, await store().listAttempts(user.id)))} />
       ) : a.status === "awaiting_upload" ? (
         <Card className="p-8 text-[15px] text-ink-700">The upload for this attempt didn’t finish. Delete it and record a new attempt.</Card>
       ) : (

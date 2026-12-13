@@ -1,9 +1,13 @@
 "use client";
 
+import Link from "next/link";
+import { InfoPopover } from "@/components/report/InfoPopover";
+import { CriterionGuide } from "@/components/report/CriterionGuide";
+
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, ArrowRight, Camera, Check, CircleDot, FileVideo, RotateCcw, Square, UploadCloud } from "lucide-react";
+import { ArrowLeft, ArrowRight, Camera, Check, CircleDot, Info, FileVideo, RotateCcw, Square, UploadCloud } from "lucide-react";
 import { PHYSICAL, STATION } from "@/lib/station/respiratory";
 import { Button, Card, cx, Spinner } from "@/components/ui";
 
@@ -102,12 +106,14 @@ export function NewAttempt({ aiReady }: { aiReady: boolean }) {
                 <ul className="mt-5 grid gap-x-8 gap-y-4 sm:grid-cols-2">
                   {PHYSICAL.map((c) => (
                     <li key={c.id} className="text-[14px]">
-                      <span className="flex items-center justify-between font-medium">{c.title}<span className="text-ink-400 tnum">{c.marks} mark{c.marks > 1 ? "s" : ""}</span></span>
+                      <span className="flex items-center gap-1 font-medium">{c.title}
+                        <InfoPopover label={`How to earn the marks for ${c.title.toLowerCase()}`} className="-my-1.5 h-7 w-7"><CriterionGuide id={c.id} compact /></InfoPopover>
+                        <span className="ml-auto text-ink-400 tnum">{c.marks} mark{c.marks > 1 ? "s" : ""}</span></span>
                       <span className="mt-0.5 block text-ink-500">{c.doneWhen}</span>
                     </li>
                   ))}
                 </ul>
-                <p className="mt-6 text-[13px] text-ink-400">Draft mark scheme, not yet clinically reviewed. Communication is marked separately from what you say.</p>
+                <p className="mt-6 text-[13px] text-ink-400">Draft mark scheme, not yet clinically reviewed. Communication is marked separately from what you say. Tap <Info className="inline h-3.5 w-3.5" /> for technique and tips, or read the <Link href="/app/guide" className="font-medium text-brand-700 hover:underline">full station guide</Link>.</p>
                 <div className="mt-8 flex justify-end"><Button onClick={() => setStep(1)}>Continue <ArrowRight className="h-4 w-4" /></Button></div>
               </div>
             </Card>

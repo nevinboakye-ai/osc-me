@@ -38,3 +38,6 @@ The app lives in `web/` and runs on Vercel (region `lhr1`) with Supabase (London
 
 ## D-010 Pipeline: one survey pass, then targeted re-checks (2026-12-11, proposed by Claude)
 Gemini watches the whole recording once (observations, announcements, communication items), then re-checks up to 6 moments: steps that were announced but not seen, contact under 6 s, a view that wasn't clear, or unclear sides. Speech only chooses where to look. Re-check results replace the survey observation for that step. The engine then applies D-007's 3-second minimum contact, never credits out-of-view steps, and gives partial marks for missing zones or sides.
+
+## D-011 Location hints are display-only (2026-12-13, proposed by Claude, Nevin asked for the overlay)
+For the video overlay, Gemini also returns approximate positions: a box around the examined region and each contact point with side and zone. These only draw the overlay. The engine never reads them, a malformed value is dropped rather than failing the report, and a unit test checks that marks are identical with and without them. The overlay is labelled approximate. If live tests show they are unreliable, we can drop or replace them (for example with on-device pose tracking) without touching marking.
